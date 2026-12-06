@@ -8,6 +8,7 @@ import { Mailer } from '../notify/mailer.js';
 import { rateLimit, clientIp } from '../web/rateLimit.js';
 import { stripeConfigured, stripePost } from '../billing/stripe.js';
 import { logger } from '../utils/logger.js';
+import { recruitingWebhook } from '../notify/webhook.js';
 
 /**
  * The marketplace: Neuly connects people to care providers and studies, and
@@ -75,10 +76,25 @@ export function maskLead(lead: { contact: Record<string, unknown>; details: Reco
       interest: lead.details.interest,
       ageRange: lead.details.ageRange,
       preferredContact: lead.details.preferredContact,
+      prescreen: lead.details.prescreen,
       // the free-text message is part of what is purchased
       messagePreview: typeof lead.details.message === 'string' ? `${lead.details.message.slice(0, 60)}${lead.details.message.length > 60 ? '…' : ''}` : undefined
     }
   };
+}
+
+/** Keep only the short, non-identifying pre-screen answers */
+export function sanitizePrescreen(input: unknown): Record<string, string | number | boolean> | undefined {
+  if (!input || typeof input !== 'object') return undefined;
+  const out: Record<string, string | number | boolean> = {};
+  for (const key of ['age', 'sex', 'healthy', 'distanceMiles', 'nearestSite', 'conditions', 'meetsAge', 'hasDiagnosis', 'canTravel'] as const) {
+    const v = (input as Record<string, unknown>)[key];
+    if (typeof v === 'number' && Number.isFinite(v)) out[key] = v;
+    else if (typeof v === 'boolean') out[key] = v;
+    else if (typeof v === 'string' && v.trim()) out[key] = v.trim().slice(0, 160);
+    else if (Array.isArray(v)) out[key] = v.map(x => String(x).trim()).filter(Boolean).slice(0, 8).join(', ').slice(0, 160);
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 /** Look up a claimable entity's display title from storage */
@@ -168,7 +184,10 @@ export function leadsRouter(storage: StorageBackend, mailer = new Mailer()): Rou
       interest: clean(d.interest, 200),
       ageRange: clean(d.ageRange, 40),
       preferredContact: clean(d.preferredContact, 40),
-      availability: clean(d.availability, 200)
+      availability: clean(d.availability, 200),
+      // Self-reported pre-screen from the trial finder: non-identifying, so
+      // partners see it before they unlock the lead.
+      prescreen: sanitizePrescreen(d.prescreen)
     };
 
     const title = (await entityTitle(storage, entityType, entityId).catch(() => null)) ?? clean(req.body?.entityTitle, 500);
@@ -181,6 +200,9 @@ export function leadsRouter(storage: StorageBackend, mailer = new Mailer()): Rou
       [id, req.user!.id, kind, entityType, entityId, title, JSON.stringify(contact), JSON.stringify(details)]
     );
     await audit(req.user!.id, 'lead.created', id, { entityType, entityId, kind });
+    // The person consented to share these details with the provider/study;
+    // the hook (when configured) mirrors the lead into the operator's CRM.
+    void recruitingWebhook('lead.created', { lead: { id, kind, entityType, entityId, entityTitle: title, contact, details } });
 
     // Notify claimed partners (masked) and the operator
     try {

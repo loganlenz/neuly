@@ -2,6 +2,7 @@
 import 'dotenv/config';
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
+import compression from 'compression';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { existsSync } from 'fs';
@@ -12,6 +13,7 @@ import { savesRouter } from './user/saves.js';
 import { alertsRouter } from './alerts/alerts.js';
 import { billingRouter, handleStripeWebhook } from './billing/stripe.js';
 import { seoRouter } from './web/seoPages.js';
+import { recruitingPagesRouter } from './web/recruitingPages.js';
 import { clampChangesSince, clampReadoutHorizon, toCsv } from './web/gating.js';
 import { ALL_DATA_TYPES } from './utils/storage.js';
 import { logger } from './utils/logger.js';
@@ -38,14 +40,25 @@ import { datasetsRouter } from './datasets/datasets.js';
 import { versionAlias, apiTrafficPolicy, publicApiRouter, listResponse, API_VERSION } from './web/publicApi.js';
 import { appDbAvailable, getAppDb } from './db/appDb.js';
 import { trackingRouter, leadsRouter, partnersRouter, marketplaceAdminRouter } from './marketplace/marketplace.js';
+import { CachingStorage } from './utils/cachingStorage.js';
+import { recruitingRouter, RecruitingData } from './recruiting/router.js';
+import { webRoot } from './web/frontend.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3001;
-const storage = await createStorage();
-const liveHub = new LiveHub(storage);
+// Tables are read whole and filtered in memory, so the web server keeps a
+// short-lived copy; the live hub drops it the moment a crawl lands.
+const storage = new CachingStorage(await createStorage());
+const recruitingData = new RecruitingData(storage);
+const liveHub = new LiveHub(storage, {
+  onChanges: types => {
+    for (const type of types) storage.invalidate(type as DataType);
+    if (types.includes('clinical_trials')) recruitingData.invalidate();
+  }
+});
 
 // Behind Render's proxy: req.ip and req.secure reflect the client
 app.set('trust proxy', 1);
@@ -56,7 +69,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  // geolocation is used only by the trial finder's "use my location"
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
   if (process.env.NODE_ENV === 'production' && req.secure) {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
@@ -79,14 +93,25 @@ app.use(cors({
 // mounted before the JSON body parser.
 app.post('/api/billing/webhook', express.raw({ type: 'application/json' }), handleStripeWebhook);
 app.use(express.json({ limit: '256kb' }));
+// gzip/brotli for JSON and the app bundle. The SSE stream is left alone:
+// compression would buffer events instead of pushing them.
+app.use(compression({ filter: (req, res) => req.path !== '/api/live' && compression.filter(req, res) }));
 app.use(versionAlias());
 app.use(attachUser());
 app.use(apiTrafficPolicy());
 
-// Serve the frontend (index.html) from the project root
-const projectRoot = join(__dirname, '..', '..');
-if (existsSync(join(projectRoot, 'index.html'))) {
-  app.use(express.static(projectRoot, { index: false }));
+// Serve the built frontend. Fingerprinted assets never change, so browsers
+// may keep them for a year; the HTML shell is always revalidated.
+const frontend = await webRoot();
+if (frontend) {
+  app.use(express.static(frontend.dir, {
+    index: false,
+    setHeaders: (res, path) => {
+      if (/[\\/]assets[\\/]/.test(path)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      else if (/[\\/]vendor[\\/]/.test(path)) res.setHeader('Cache-Control', 'public, max-age=604800');
+      else res.setHeader('Cache-Control', 'no-cache');
+    }
+  }));
 }
 
 // Request logging (skip static files)
@@ -660,7 +685,9 @@ app.use('/api/admin', adminRouter(storage));
 app.use('/api/track', trackingRouter());
 app.use('/api/leads', leadsRouter(storage));
 app.use('/api/partners', partnersRouter(storage));
+app.use('/api/recruiting', recruitingRouter(storage, recruitingData));
 app.use(publicApiRouter(storage));
+app.use(recruitingPagesRouter(recruitingData));
 app.use(seoRouter(storage));
 
 /**
@@ -895,9 +922,9 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   if (req.path.startsWith('/api')) {
     return res.status(404).json({ error: 'Endpoint not found', docs: '/docs' });
   }
-  const indexPath = join(projectRoot, 'index.html');
-  if (existsSync(indexPath)) {
-    return res.sendFile(indexPath);
+  if (frontend) {
+    res.setHeader('Cache-Control', 'no-cache');
+    return res.sendFile(frontend.index);
   }
   next();
 });
@@ -951,6 +978,7 @@ app.listen(PORT, () => {
   logger.info('  *   /api/datasets        - User datasets');
   logger.info('  *   /api/admin           - Operator console');
   logger.info('  *   /api/leads, /api/partners, /api/track - marketplace');
+  logger.info('  *   /api/recruiting      - Trial finder, spotlights, targeting, outreach CRM');
   logger.info(`Storage backend: ${storage.label}`);
   logger.info(`Accounts: ${appDbAvailable() ? 'enabled' : 'disabled (no DATABASE_URL)'}`);
   logger.info('='.repeat(50));

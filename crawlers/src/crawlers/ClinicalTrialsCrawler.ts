@@ -32,6 +32,7 @@ interface CTGovStudy {
       completionDateStruct?: { date?: string };
       primaryCompletionDateStruct?: { date?: string };
       lastUpdatePostDateStruct?: { date?: string };
+      studyFirstPostDateStruct?: { date?: string };
       resultsFirstPostDateStruct?: { date?: string };
     };
     descriptionModule?: {
@@ -66,16 +67,29 @@ interface CTGovStudy {
     };
     eligibilityModule?: {
       eligibilityCriteria?: string;
+      healthyVolunteers?: boolean;
+      sex?: string;
+      minimumAge?: string;
+      maximumAge?: string;
+      stdAges?: string[];
+    };
+    outcomesModule?: {
+      primaryOutcomes?: Array<{ measure?: string }>;
     };
     contactsLocationsModule?: {
       locations?: Array<{
         facility?: string;
         city?: string;
         state?: string;
+        zip?: string;
         country?: string;
+        status?: string;
+        geoPoint?: { lat?: number; lon?: number };
+        contacts?: Array<{ name?: string; role?: string; phone?: string; email?: string }>;
       }>;
       centralContacts?: Array<{
         name?: string;
+        role?: string;
         email?: string;
         phone?: string;
       }>;
@@ -101,6 +115,35 @@ interface CTGovResponse {
   studies?: CTGovStudy[];
   totalCount?: number;
   nextPageToken?: string;
+}
+
+/** "18 Years" → 18, "6 Months" → 0.5; undefined when no limit is stated */
+export function parseAgeYears(age: string | undefined): number | undefined {
+  if (!age) return undefined;
+  const match = /([\d.]+)\s*(year|month|week|day|hour|minute)/i.exec(age);
+  if (!match) return undefined;
+  const n = parseFloat(match[1]);
+  if (!Number.isFinite(n)) return undefined;
+  const per: Record<string, number> = { year: 1, month: 1 / 12, week: 1 / 52, day: 1 / 365, hour: 1 / 8760, minute: 1 / 525600 };
+  return Math.round(n * per[match[2].toLowerCase()] * 100) / 100;
+}
+
+/**
+ * Tidy text but keep its line structure. Eligibility criteria are written
+ * as bulleted lists; collapsing the newlines would fuse the bullets into
+ * one unreadable paragraph and make them impossible to split back apart.
+ */
+export function cleanMultiline(text: string | undefined | null): string | undefined {
+  if (!text) return undefined;
+  const lines = text.replace(/\r/g, '').replace(/\\([<>*\[\]_~])/g, '$1').split('\n').map(l => l.replace(/[ \t]+/g, ' ').trimEnd());
+  const out = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return out || undefined;
+}
+
+/** "PRINCIPAL_INVESTIGATOR" → "Principal Investigator" */
+function prettyRole(role: string | undefined): string | undefined {
+  if (!role) return undefined;
+  return role.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase());
 }
 
 /**
@@ -177,6 +220,22 @@ export class ClinicalTrialsCrawler extends BaseCrawler<ClinicalTrial> {
             'DetailedDescription',
             'EligibilityCriteria',
             'EnrollmentCount',
+            'EnrollmentType',
+            'MinimumAge',
+            'MaximumAge',
+            'Sex',
+            'HealthyVolunteers',
+            'StdAge',
+            'PrimaryOutcomeMeasure',
+            'StudyFirstPostDate',
+            'LocationZip',
+            'LocationStatus',
+            'LocationGeoPoint',
+            'LocationContactName',
+            'LocationContactRole',
+            'LocationContactPhone',
+            'LocationContactEMail',
+            'CentralContactRole',
             'StartDate',
             'CompletionDate',
             'PrimaryCompletionDate',
@@ -273,6 +332,12 @@ export class ClinicalTrialsCrawler extends BaseCrawler<ClinicalTrial> {
         role: o.role ? o.role.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase()) : undefined
       }));
 
+    const eligibility = protocol.eligibilityModule;
+    const primaryOutcomes = (protocol.outcomesModule?.primaryOutcomes ?? [])
+      .map(o => cleanText(o.measure) ?? '')
+      .filter(Boolean)
+      .slice(0, 8);
+
     // Detect substances from interventions and conditions
     const substances = this.detectSubstances([
       ...interventions.map(i => i.name || ''),
@@ -316,6 +381,18 @@ export class ClinicalTrialsCrawler extends BaseCrawler<ClinicalTrial> {
       officials: officials.length > 0 ? officials : undefined,
       collaborators: protocol.sponsorCollaboratorsModule?.collaborators?.map(c => c.name || '').filter(Boolean),
       enrollment: protocol.designModule?.enrollmentInfo?.count,
+      enrollmentType: protocol.designModule?.enrollmentInfo?.type,
+      eligibility: eligibility ? {
+        minAge: eligibility.minimumAge,
+        maxAge: eligibility.maximumAge,
+        minAgeYears: parseAgeYears(eligibility.minimumAge),
+        maxAgeYears: parseAgeYears(eligibility.maximumAge),
+        sex: eligibility.sex,
+        healthyVolunteers: typeof eligibility.healthyVolunteers === 'boolean' ? eligibility.healthyVolunteers : undefined,
+        stdAges: eligibility.stdAges
+      } : undefined,
+      primaryOutcomes: primaryOutcomes.length > 0 ? primaryOutcomes : undefined,
+      firstPostedDate: parseDate(protocol.statusModule?.studyFirstPostDateStruct?.date),
       startDate: parseDate(protocol.statusModule?.startDateStruct?.date),
       completionDate: parseDate(protocol.statusModule?.completionDateStruct?.date),
       primaryCompletionDate: parseDate(protocol.statusModule?.primaryCompletionDateStruct?.date),
@@ -323,16 +400,24 @@ export class ClinicalTrialsCrawler extends BaseCrawler<ClinicalTrial> {
         facility: loc.facility,
         city: loc.city,
         state: loc.state,
-        country: loc.country || 'United States'
+        zip: loc.zip,
+        country: loc.country || 'United States',
+        status: loc.status,
+        lat: typeof loc.geoPoint?.lat === 'number' ? loc.geoPoint.lat : undefined,
+        lng: typeof loc.geoPoint?.lon === 'number' ? loc.geoPoint.lon : undefined,
+        contacts: loc.contacts && loc.contacts.length > 0
+          ? loc.contacts.map(c => ({ name: c.name, role: prettyRole(c.role), email: c.email, phone: c.phone }))
+          : undefined
       })),
       contacts: contacts.map(c => ({
         name: c.name,
+        role: prettyRole(c.role),
         email: c.email,
         phone: c.phone
       })),
       briefSummary: cleanText(protocol.descriptionModule?.briefSummary),
       detailedDescription: cleanText(protocol.descriptionModule?.detailedDescription),
-      eligibilityCriteria: cleanText(protocol.eligibilityModule?.eligibilityCriteria),
+      eligibilityCriteria: cleanMultiline(protocol.eligibilityModule?.eligibilityCriteria),
       url: `https://clinicaltrials.gov/study/${nctId}`,
       lastUpdated: parseDate(protocol.statusModule?.lastUpdatePostDateStruct?.date) || this.getTimestamp(),
       crawledAt: this.getTimestamp()

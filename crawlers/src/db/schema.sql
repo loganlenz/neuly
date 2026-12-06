@@ -384,3 +384,83 @@ CREATE INDEX IF NOT EXISTS idx_lead_purchases_buyer ON lead_purchases (buyer_use
 
 -- Headshot provenance on people
 -- (stored inside the people JSONB payload: imageUrl, imageSource, imageAttribution)
+
+-- ---------------------------------------------------------------------------
+-- Recruiting: trial-match registry, spotlights, outreach CRM
+-- ---------------------------------------------------------------------------
+
+-- A member's opt-in trial-match profile. Health-adjacent data, so it is
+-- minimal (age, sex, conditions of interest, a coarse location), consented,
+-- and removed with the account or on request.
+CREATE TABLE IF NOT EXISTS trial_match_profiles (
+  user_id               TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  profile               JSONB NOT NULL,
+  notify                BOOLEAN NOT NULL DEFAULT true,   -- email me when a matching study opens
+  share_with_recruiters BOOLEAN NOT NULL DEFAULT false,  -- study teams may be told I am interested
+  consent_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_notified_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at            TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Operator-curated spotlights (featured or sponsored studies)
+CREATE TABLE IF NOT EXISTS trial_spotlights (
+  nct_id     TEXT PRIMARY KEY,
+  headline   TEXT,
+  blurb      TEXT,
+  sponsored  BOOLEAN NOT NULL DEFAULT false,
+  priority   INTEGER NOT NULL DEFAULT 0,
+  starts_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  ends_at    TIMESTAMPTZ,
+  created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Outreach CRM: study teams, site coordinators, investigators and sponsors
+CREATE TABLE IF NOT EXISTS recruit_contacts (
+  id                TEXT PRIMARY KEY,
+  name              TEXT,
+  email             TEXT,
+  phone             TEXT,
+  role              TEXT,
+  organization      TEXT,
+  kind              TEXT NOT NULL DEFAULT 'other' CHECK (kind IN ('study_contact', 'site_contact', 'investigator', 'sponsor', 'other')),
+  source            TEXT NOT NULL DEFAULT 'manual',
+  nct_ids           TEXT[] NOT NULL DEFAULT ARRAY[]::text[],
+  city              TEXT,
+  state             TEXT,
+  country           TEXT,
+  stage             TEXT NOT NULL DEFAULT 'new' CHECK (stage IN ('new', 'researching', 'contacted', 'replied', 'meeting', 'proposal', 'partner', 'not_interested')),
+  owner_id          TEXT REFERENCES users(id) ON DELETE SET NULL,
+  tags              TEXT[] NOT NULL DEFAULT ARRAY[]::text[],
+  notes             TEXT,
+  next_follow_up    DATE,
+  do_not_contact    BOOLEAN NOT NULL DEFAULT false,
+  last_contacted_at TIMESTAMPTZ,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_recruit_contacts_email ON recruit_contacts (lower(email)) WHERE email IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_recruit_contacts_stage ON recruit_contacts (stage, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_recruit_contacts_followup ON recruit_contacts (next_follow_up) WHERE next_follow_up IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_recruit_contacts_ncts ON recruit_contacts USING gin (nct_ids);
+
+CREATE TABLE IF NOT EXISTS recruit_activities (
+  id         TEXT PRIMARY KEY,
+  contact_id TEXT NOT NULL REFERENCES recruit_contacts(id) ON DELETE CASCADE,
+  user_id    TEXT REFERENCES users(id) ON DELETE SET NULL,
+  type       TEXT NOT NULL CHECK (type IN ('note', 'email', 'call', 'meeting', 'stage')),
+  body       TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_recruit_activities_contact ON recruit_activities (contact_id, created_at DESC);
+
+-- Participant pipeline on top of study-interest leads
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS stage TEXT NOT NULL DEFAULT 'new';
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS staff_notes TEXT;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'leads_stage_check') THEN
+    ALTER TABLE leads ADD CONSTRAINT leads_stage_check CHECK (stage IN ('new', 'contacted', 'prescreened', 'referred', 'enrolled', 'not_eligible', 'withdrawn'));
+  END IF;
+END $$;

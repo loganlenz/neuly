@@ -4,3 +4,4 @@ crawlers/data
 crawlers/logs
 crawlers/.env
 *.md
+web/dist

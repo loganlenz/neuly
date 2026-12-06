@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0f0d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Neuly">
+  <meta name="format-detection" content="telephone=no">
+  <title>Neuly - Natural Medicine Research Platform</title>
+  <!-- If the frontend is hosted separately from the API (e.g. static hosting),
+       set content to the API server's origin. Empty = same-origin /api. -->
+  <meta name="neuly-api-base" content="https://neuly-web.onrender.com">
+  <meta name="description" content="Neuly tracks every clinical trial, company, paper and policy change in psychedelic and natural medicine — and helps people find studies that are recruiting near them.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- React is vendored locally (web/vendor) so the app has no third-party CDN
+       dependency. The app itself is compiled from web/src at server start
+       (crawlers/src/web/frontend.ts); %APP_JS% is the fingerprinted bundle. -->
+  <script defer src="/vendor/react.production.min.js"></script>
+  <script defer src="/vendor/react-dom.production.min.js"></script>
+  <script defer src="%APP_JS%"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background-color: #0a0f0d; font-family: 'DM Sans', sans-serif; }
+    html { scroll-behavior: smooth; }
+    ::selection { background: rgba(125, 211, 192, 0.3); }
+    input::placeholder, textarea::placeholder { color: #6b7370; }
+    @keyframes float { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-20px) scale(1.05); } }
+    @keyframes pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes floatScreen { 0%, 100% { transform: translateY(0) rotate(2deg); } 50% { transform: translateY(-10px) rotate(2deg); } }
+    @keyframes typing { 0%, 60%, 100% { opacity: 0.3; } 30% { opacity: 1; } }
+    @keyframes progressPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #0a0f0d; }
+    ::-webkit-scrollbar-thumb { background: rgba(125, 211, 192, 0.3); border-radius: 4px; }
+
+    /* ============ Mobile app chrome (bottom tab bar) ============ */
+    .neuly-tabbar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
+      display: flex; justify-content: space-around; align-items: stretch;
+      gap: 4px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      background: rgba(12, 17, 15, 0.92);
+      -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .neuly-tab {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; padding: 8px 4px; border: none; border-radius: 14px;
+      background: transparent; color: #6b7370; font-family: 'DM Sans', sans-serif;
+      font-size: 10.5px; font-weight: 600; cursor: pointer;
+      -webkit-tap-highlight-color: transparent; transition: background 0.15s, color 0.15s;
+    }
+    .neuly-tab .icon { font-size: 22px; line-height: 1; }
+    .neuly-tab.active { color: #7dd3c0; background: rgba(125, 211, 192, 0.12); }
+    .neuly-tab:active { background: rgba(255,255,255,0.08); }
+
+    .neuly-sheet-backdrop {
+      position: fixed; inset: 0; z-index: 210;
+      background: rgba(0,0,0,0.55);
+      -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+      animation: fadeIn 0.15s;
+    }
+    .neuly-sheet {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 220;
+      background: #141918; border-radius: 20px 20px 0 0;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      padding: 10px 16px calc(20px + env(safe-area-inset-bottom));
+      animation: slideUp 0.22s;
+    }
+    .neuly-sheet .grabber { width: 40px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.2); margin: 4px auto 14px; }
+    .neuly-sheet-item {
+      display: flex; align-items: center; gap: 14px; width: 100%;
+      padding: 14px 12px; border: none; border-radius: 12px; background: transparent;
+      color: #e8ebe9; font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 500;
+      cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent;
+    }
+    .neuly-sheet-item:active { background: rgba(255,255,255,0.06); }
+    .neuly-sheet-item .icon { font-size: 20px; width: 28px; text-align: center; }
+    .neuly-sheet-item.danger { color: #e57373; }
+
+    /* ============ Responsive overrides for inline-styled layout ============ */
+    @media (max-width: 1024px) {
+      /* Stat rows and card grids: 4-5 across -> 2 across */
+      [style*="grid-template-columns: repeat(4, 1fr)"],
+      [style*="grid-template-columns: repeat(5, 1fr)"] { grid-template-columns: repeat(2, 1fr) !important; }
+      /* Two-pane layouts stack */
+      [style*="grid-template-columns: 2fr 1fr"],
+      [style*="grid-template-columns: 1.2fr 0.8fr"] { grid-template-columns: 1fr !important; }
+      /* Wide card minimums shrink to fit */
+      [style*="minmax(380px"] { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) !important; }
+      /* Fixed-width decorative blocks scale down */
+      [style*="width: 500px"], [style*="width: 600px"],
+      [style*="width: 700px"], [style*="width: 800px"] { width: 100% !important; max-width: 100% !important; }
+      /* Hero: text + floating screenshot stack vertically */
+      [style*="gap: 80px"][style*="display: flex"] { flex-direction: column !important; gap: 48px !important; }
+      [style*="padding: 120px 40px 80px"] { padding: 110px 20px 60px !important; }
+      /* Sidebar + content layouts stack (research agent, dashboard) */
+      [style*="padding-top: 100px"][style*="display: flex"] { flex-direction: column !important; }
+      [style*="width: 280px"][style*="border-right"] {
+        width: 100% !important; height: auto !important; position: static !important;
+        border-right: none !important; border-bottom: 1px solid rgba(255,255,255,0.06);
+      }
+      /* Table-style rows scroll horizontally instead of crushing */
+      [style*="grid-template-columns: 1fr 1fr 120px 120px 100px"] { grid-template-columns: 1fr 1fr !important; }
+    }
+    @media (max-width: 640px) {
+      [style*="grid-template-columns: repeat(3, 1fr)"],
+      [style*="grid-template-columns: 1fr 1fr 1fr"],
+      [style*="grid-template-columns: repeat(2, 1fr)"],
+      [style*="grid-template-columns: 1fr 1fr"] { grid-template-columns: 1fr !important; }
+      [style*="grid-template-columns: repeat(4, 1fr)"],
+      [style*="grid-template-columns: repeat(5, 1fr)"] { grid-template-columns: repeat(2, 1fr) !important; }
+      [style*="minmax(380px"], [style*="minmax(320px"], [style*="minmax(280px"] { grid-template-columns: 1fr !important; }
+      /* Page gutters */
+      [style*="padding: 0 40px"] { padding: 0 20px !important; }
+      /* Display headings scale down */
+      [style*="font-size: 52px"] { font-size: 34px !important; }
+      [style*="font-size: 48px"] { font-size: 32px !important; }
+      [style*="font-size: 42px"] { font-size: 28px !important; }
+      [style*="font-size: 36px"] { font-size: 26px !important; }
+      /* Filter rows wrap cleanly */
+      [style*="min-width: 250px"] { min-width: 100% !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+</body>
+</html>
