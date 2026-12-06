@@ -1,4 +1,6 @@
 import { randomUUID } from 'crypto';
+import { pickSpotlights, Spotlight } from '../recruiting/spotlights.js';
+import { featuredSpotlights } from '../recruiting/router.js';
 import { StorageBackend } from '../utils/storageBackend.js';
 import { ChangeEvent, ClinicalTrial } from '../models/types.js';
 import { deriveReadoutCalendar, ReadoutEntry } from '../core/readouts.js';
@@ -34,7 +36,8 @@ const SECTION_ORDER: Array<{ type: string; heading: string }> = [
 export function buildDigest(
   events: ChangeEvent[],
   readouts: ReadoutEntry[],
-  now = new Date()
+  now = new Date(),
+  recruiting: Spotlight[] = []
 ): DigestContent {
   const week = now.toISOString().slice(0, 10);
   const subject = `Neuly Weekly — ${events.length} changes in psychedelic medicine (${week})`;
@@ -70,6 +73,17 @@ export function buildDigest(
     md.push('');
   }
 
+  if (recruiting.length > 0) {
+    const base = (process.env.SITE_URL || process.env.PUBLIC_URL || 'https://neuly-web.onrender.com').replace(/\/$/, '');
+    md.push('## Now Recruiting', '');
+    for (const t of recruiting.slice(0, 6)) {
+      const where = t.places.length ? t.places.slice(0, 2).join(' / ') : t.countries.slice(0, 2).join(', ');
+      const label = t.spotlight.sponsored ? ' (Sponsored)' : '';
+      md.push(`- [${(t.spotlight.headline ?? t.title).replace(/[\[\]]/g, '')}](${base}/trials/${t.nctId})${label} — ${[t.phase, t.spotlight.sponsored ? undefined : t.spotlight.why, where, `ages ${t.ages}`].filter(Boolean).join(' · ')}`);
+    }
+    md.push('', `[Find a study you could join](${base}/find-a-trial)`, '');
+  }
+
   md.push('---', '', '_Generated automatically from the Neuly data platform._');
 
   const markdown = md.join('\n');
@@ -83,6 +97,7 @@ function markdownToHtml(markdown: string): string {
   let inList = false;
 
   const inline = (text: string) => escapeHtml(text)
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)"]+)\)/g, '<a href="$2">$1</a>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/_([^_]+)_/g, '<em>$1</em>');
 
@@ -118,7 +133,8 @@ export async function runNewsletter(storage: StorageBackend, mailer = new Mailer
   const trials = await storage.load<ClinicalTrial>('clinical_trials');
   const readouts = deriveReadoutCalendar(trials, { horizonDays: 90 });
 
-  const digest = buildDigest(events, readouts);
+  const featured = await featuredSpotlights();
+  const digest = buildDigest(events, readouts, new Date(), pickSpotlights(trials, featured, { limit: 6 }));
 
   if (events.length === 0) {
     logger.info('[newsletter] No changes this week — skipping issue');

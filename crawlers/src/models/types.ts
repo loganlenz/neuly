@@ -112,6 +112,21 @@ export const ClinicalTrialSchema = z.object({
     role: z.string().optional()
   })).optional(),
   enrollment: z.number().optional(),
+  /** ACTUAL once the study has finished enrolling, ESTIMATED while it is a target */
+  enrollmentType: z.string().optional(),
+  /** Structured eligibility — what trial matching runs on */
+  eligibility: z.object({
+    minAge: z.string().optional(),
+    maxAge: z.string().optional(),
+    minAgeYears: z.number().optional(),
+    maxAgeYears: z.number().optional(),
+    /** ALL, FEMALE or MALE */
+    sex: z.string().optional(),
+    healthyVolunteers: z.boolean().optional(),
+    stdAges: z.array(z.string()).optional()
+  }).optional(),
+  primaryOutcomes: z.array(z.string()).optional(),
+  firstPostedDate: z.string().optional(),
   startDate: z.string().optional(),
   completionDate: z.string().optional(),
   primaryCompletionDate: z.string().optional(),
@@ -119,10 +134,23 @@ export const ClinicalTrialSchema = z.object({
     facility: z.string().optional(),
     city: z.string().optional(),
     state: z.string().optional(),
-    country: z.string()
+    zip: z.string().optional(),
+    country: z.string(),
+    /** Per-site recruitment status (RECRUITING, NOT_YET_RECRUITING, COMPLETED, ...) */
+    status: z.string().optional(),
+    lat: z.number().optional(),
+    lng: z.number().optional(),
+    /** Site-level recruiting contacts and investigators */
+    contacts: z.array(z.object({
+      name: z.string().optional(),
+      role: z.string().optional(),
+      email: z.string().optional(),
+      phone: z.string().optional()
+    })).optional()
   })).optional(),
   contacts: z.array(z.object({
     name: z.string().optional(),
+    role: z.string().optional(),
     email: z.string().optional(),
     phone: z.string().optional()
   })).optional(),

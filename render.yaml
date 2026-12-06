@@ -11,6 +11,7 @@
 #
 # Set these in the Render dashboard after creation (Environment → neuly-web):
 #   SITE_URL             https://your-domain.com (SEO pages, sitemap, Stripe redirects)
+#   RECRUITING_WEBHOOK_URL  optional: receive new participant leads in your CRM / Zapier
 #   RESEND_API_KEY       email delivery for alerts + newsletter (resend.com)
 #   MAIL_FROM            e.g. "Neuly <alerts@your-domain.com>"
 #   STRIPE_SECRET_KEY    + STRIPE_PRICE_PRO, STRIPE_PRICE_ENTERPRISE, STRIPE_WEBHOOK_SECRET

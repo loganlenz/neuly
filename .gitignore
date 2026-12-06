@@ -1,0 +1,5 @@
+# Compiled frontend (built at server start from web/src)
+web/dist/
+
+node_modules/
+.DS_Store

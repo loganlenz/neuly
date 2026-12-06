@@ -3,6 +3,7 @@ import 'dotenv/config';
 import cron from 'node-cron';
 import { CrawlerOrchestrator, CrawlerName } from './orchestrator.js';
 import { runAlertDispatch } from './alerts/alerts.js';
+import { runTrialMatchDispatch } from './recruiting/notify.js';
 import { runNewsletter } from './newsletter/digest.js';
 import { logger } from './utils/logger.js';
 import { DEFAULT_SCHEDULE, Lane, ScheduleEntry } from './schedule.js';
@@ -76,6 +77,10 @@ async function main(): Promise<void> {
     enqueueJob('Alert dispatch', async () => {
       const { sent } = await runAlertDispatch(orchestrator.storageBackend);
       logger.info(`[Scheduler] Alert dispatch done (${sent} emails)`);
+    });
+    enqueueJob('Trial-match dispatch', async () => {
+      const { sent } = await runTrialMatchDispatch(orchestrator.storageBackend);
+      logger.info(`[Scheduler] Trial-match dispatch done (${sent} emails)`);
     });
   });
   logger.info(`  ${'alerts'.padEnd(16)} ${alertsCron.padEnd(18)} Alert emails — hourly`);

@@ -7,7 +7,7 @@ site is never empty on first boot. There is no static-data mode anymore.
 ## Architecture at launch
 
 ```
-Browser ── index.html (served by Express, React vendored locally)
+Browser ── web/ (React app, compiled by esbuild at server start, served by Express)
               │  same-origin /api/*
 Express (crawlers/src/server.ts) ── Postgres (or JSON files if no DATABASE_URL)
               ▲

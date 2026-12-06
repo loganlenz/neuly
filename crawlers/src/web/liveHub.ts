@@ -43,6 +43,8 @@ export interface LiveHubOptions {
   pollMs?: number;
   /** Heartbeat interval keeping proxies from closing idle streams (ms) */
   heartbeatMs?: number;
+  /** Called with the changed entity types before they are broadcast (cache invalidation) */
+  onChanges?: (types: string[]) => void;
 }
 
 /**
@@ -63,10 +65,12 @@ export class LiveHub {
   private polling = false;
   private readonly pollMs: number;
   private readonly heartbeatMs: number;
+  private readonly onChanges?: (types: string[]) => void;
 
   constructor(private storage: StorageBackend, options: LiveHubOptions = {}) {
     this.pollMs = options.pollMs ?? 10_000;
     this.heartbeatMs = options.heartbeatMs ?? 25_000;
+    this.onChanges = options.onChanges;
   }
 
   get clientCount(): number {
@@ -113,8 +117,11 @@ export class LiveHub {
         this.seen = new Set(events.map(e => e.id));
       }
 
-      const stats = await this.storage.getStats().catch(() => null);
       const types = Array.from(new Set(events.map(e => e.entityType)));
+      // Browsers refetch the changed datasets the moment this is broadcast,
+      // so any cached copy has to go first.
+      this.onChanges?.(types);
+      const stats = await this.storage.getStats().catch(() => null);
       this.broadcast('changes', {
         serverTime: new Date().toISOString(),
         types,

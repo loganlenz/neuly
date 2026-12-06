@@ -9,10 +9,9 @@ WORKDIR /app
 COPY crawlers/package.json crawlers/package-lock.json ./crawlers/
 RUN cd crawlers && npm ci
 
-# App code: server + crawlers, the frontend, and vendored JS libraries
+# App code: server + crawlers, and the frontend source (compiled at start)
 COPY crawlers ./crawlers
-COPY index.html ./
-COPY vendor ./vendor
+COPY web ./web
 
 WORKDIR /app/crawlers
 
@@ -20,5 +19,6 @@ ENV NODE_ENV=production
 EXPOSE 3001
 
 # Applies the (idempotent) schema, seeds only if the database is empty,
-# then starts the API server which also serves the frontend.
+# then starts the API server, which compiles the frontend (web/src → one
+# minified bundle, under a second) and serves it.
 CMD ["npm", "run", "deploy:start"]

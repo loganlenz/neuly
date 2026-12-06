@@ -143,6 +143,20 @@ export function buildOpenApiSpec(): Record<string, unknown> {
     { name: 'limit', in: 'query', schema: { type: 'integer', default: 50, maximum: 5000 } }
   ];
 
+  // Recruiting: the public, contact-free trial-matching surface
+  const q = (name: string, description: string) => ({ name, in: 'query', description, schema: { type: 'string' } });
+  paths['/recruiting/overview'] = { get: { tags: ['Recruiting'], summary: 'What is enrolling now: counts by medicine, condition, state and phase', operationId: 'recruiting_overview', responses: { 200: { description: 'Overview' } } } };
+  paths['/recruiting/spotlights'] = { get: { tags: ['Recruiting'], summary: 'Spotlighted open studies (featured first)', operationId: 'recruiting_spotlights',
+    parameters: [q('substance', 'e.g. Psilocybin'), q('condition', 'Condition group slug, e.g. ptsd'), q('state', 'US state name or abbreviation'), q('sponsor', 'Sponsor name contains'), q('limit', '1-48, default 6')],
+    responses: { 200: { description: 'Study cards' } } } };
+  paths['/recruiting/match'] = { get: { tags: ['Recruiting'], summary: 'Studies a person could plausibly join (a pre-screen, never an eligibility decision)', operationId: 'recruiting_match',
+    parameters: [q('age', 'Age in years'), q('sex', 'female | male | other'), q('healthy', 'true for healthy volunteers'), q('conditions', 'Comma-separated free text or group slugs'), q('substances', 'Comma-separated'),
+      q('zip', 'US ZIP code'), q('state', 'US state'), q('lat', 'Latitude'), q('lng', 'Longitude'), q('radius', 'Miles, default 100'), q('limit', 'Anonymous callers are capped')],
+    responses: { 200: { description: 'Ranked matches with reasons, cautions and the nearest open site' } } } };
+  paths['/recruiting/trials/{nctId}'] = { get: { tags: ['Recruiting'], summary: 'One study for a prospective participant: parsed criteria, open sites, distance', operationId: 'recruiting_trial',
+    parameters: [{ name: 'nctId', in: 'path', required: true, schema: { type: 'string' } }, q('zip', 'US ZIP code'), q('state', 'US state')],
+    responses: { 200: { description: 'The study' }, 404: { description: 'Not found' } } } };
+
   for (const type of ALL_DATA_TYPES) {
     const route = DATASET_ROUTES[type];
     const params = QUERY_PARAMS_BY_TYPE[type].map(p => ({ name: p.name, in: 'query', description: p.description, schema: { type: 'string' } }));

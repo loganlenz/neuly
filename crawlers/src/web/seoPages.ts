@@ -7,6 +7,9 @@ import {
 import { deriveReadoutCalendar } from '../core/readouts.js';
 import type { AuthedRequest } from '../auth/auth.js';
 import { logger } from '../utils/logger.js';
+import { ageRangeLabel, classifyConditions, conditionGroup, CONDITION_GROUPS, parseCriteria } from '../recruiting/eligibility.js';
+import { isOpen, openSites } from '../recruiting/matching.js';
+import { US_STATES } from '../recruiting/geo.js';
 
 /**
  * Server-rendered pages — every entity on Neuly has its own URL.
@@ -22,7 +25,7 @@ import { logger } from '../utils/logger.js';
  * full page and an interstitial before leaving Neuly.
  */
 
-function siteUrl(): string {
+export function siteUrl(): string {
   return (process.env.SITE_URL ?? 'http://localhost:3001').replace(/\/$/, '');
 }
 
@@ -30,7 +33,7 @@ export function slugify(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
-function escapeHtml(text: string | undefined | null): string {
+export function escapeHtml(text: string | undefined | null): string {
   return String(text ?? '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
@@ -55,7 +58,7 @@ export function entityPath(type: string, item: { id: string; nctId?: string; nam
   }
 }
 
-interface PageMeta {
+export interface PageMeta {
   title: string;
   description: string;
   path: string;
@@ -66,14 +69,14 @@ interface PageMeta {
   entity?: { type: string; id: string; title: string };
 }
 
-interface PageContext {
+export interface PageContext {
   signedIn: boolean;
 }
 
 const ANON_LIST_ROWS = 3;
 
 /** Truncate a list for anonymous visitors and append the sign-up nudge */
-function gatedList(ctx: PageContext, items: string[], total: number, label: string): string {
+export function gatedList(ctx: PageContext, items: string[], total: number, label: string): string {
   const shown = ctx.signedIn ? items : items.slice(0, ANON_LIST_ROWS);
   const list = `<ul class="items">${shown.join('\n')}</ul>`;
   if (ctx.signedIn || total <= shown.length) return list;
@@ -87,7 +90,7 @@ function sourceLink(ctx: PageContext, source: PageMeta['source']): string {
     : `<p class="gate">The original is available to Neuly members. <a class="btn" href="/?auth=signup&next=${encodeURIComponent(source.url)}">Create a free account</a> or <a href="/?auth=login">log in</a> to continue to ${escapeHtml(source.label)}.</p>`;
 }
 
-function layout(meta: PageMeta, body: string, ctx: PageContext): string {
+export function layout(meta: PageMeta, body: string, ctx: PageContext): string {
   const canonical = `${siteUrl()}${meta.path}`;
   const jsonLd = meta.jsonLd
     ? `<script type="application/ld+json">${JSON.stringify(meta.jsonLd)}</script>`
@@ -145,6 +148,7 @@ ${entityScript}
 <header>
   <a class="brand" href="/">Neuly</a>
   <a href="/live">Live</a>
+  <a href="/recruiting">Recruiting now</a>
   <a href="/studies">Studies</a>
   <a href="/companies">Companies</a>
   <a href="/people">People</a>
@@ -175,7 +179,7 @@ ${body}
 </html>`;
 }
 
-function notFound(res: Response, what: string, ctx: PageContext): void {
+export function notFound(res: Response, what: string, ctx: PageContext): void {
   res.status(404).send(layout(
     { title: `Not found — Neuly`, description: `${what} not found`, path: '/404' },
     `<h1>Not found</h1><p>We don't have a page for this ${what.toLowerCase()} yet. <a href="/">Back to Neuly</a></p>`,
@@ -186,10 +190,10 @@ function notFound(res: Response, what: string, ctx: PageContext): void {
 const fact = (label: string, value: string | number | undefined | null) =>
   value === undefined || value === null || value === '' ? '' : `<li><strong>${escapeHtml(label)}</strong><small>${escapeHtml(String(value))}</small></li>`;
 
-const chips = (substances: readonly string[] | undefined) =>
+export const chips = (substances: readonly string[] | undefined) =>
   (substances ?? []).filter(s => s !== 'Other').map(s => `<a class="tag" href="/substances/${slugify(s)}">${escapeHtml(s)}</a>`).join(' ');
 
-const ctxOf = (req: Request): PageContext => ({ signedIn: Boolean((req as AuthedRequest).user) });
+export const ctxOf = (req: Request): PageContext => ({ signedIn: Boolean((req as AuthedRequest).user) });
 
 export function seoRouter(storage: StorageBackend): Router {
   const router = Router();
@@ -220,6 +224,7 @@ export function seoRouter(storage: StorageBackend): Router {
     const subPapers = papers.filter(p => p.substances.includes(substance)).sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
     const subCompanies = companies.filter(c => (c.substances as string[] | undefined)?.includes(substance));
     const readouts = deriveReadoutCalendar(subTrials, { horizonDays: 365 });
+    const openTrials = subTrials.filter(t => isOpen(t)).sort((a, b) => Number(b.status === 'Recruiting') - Number(a.status === 'Recruiting') || openSites(b).length - openSites(a).length);
 
     const activeCount = subTrials.filter(t => ['Recruiting', 'Active, Not Recruiting', 'Enrolling by Invitation'].includes(t.status)).length;
     const description = `${substance} in psychedelic medicine: ${subTrials.length} clinical trials (${activeCount} active), ${subPapers.length} research papers, and ${subCompanies.length} companies tracked by Neuly.`;
@@ -227,6 +232,9 @@ export function seoRouter(storage: StorageBackend): Router {
     const body = [
       `<h1>${substance} — Clinical Trials, Research &amp; Companies</h1>`,
       `<p class="lede">${description}</p>`,
+      openTrials.length > 0 ? `<h2>Recruiting now (${openTrials.length})</h2><ul class="items">${openTrials.slice(0, 6).map(t =>
+        `<li><a href="/trials/${escapeHtml(t.nctId)}">${escapeHtml(t.title)}</a><small>${escapeHtml([t.status, t.phase, `ages ${ageRangeLabel(t)}`, `${openSites(t).length} open site${openSites(t).length === 1 ? '' : 's'}`, t.sponsor].filter(Boolean).join(' · '))}</small></li>`
+      ).join('\n')}</ul><p class="gate"><a class="btn" href="/find-a-trial?substance=${encodeURIComponent(substance)}">Find a ${escapeHtml(substance)} study you could join</a> ${openTrials.length > 6 ? `<a href="/recruiting/substances/${req.params.slug}">See all ${openTrials.length} enrolling</a>` : ''}</p>` : '',
       readouts.length > 0 ? `<h2>Upcoming Readouts</h2>${gatedList(ctx, readouts.slice(0, 10).map(r =>
         `<li><a href="/trials/${escapeHtml(r.nctId)}">${escapeHtml(r.title)}</a><small>${r.phase ?? ''} · expected ${r.expectedReadoutStart} – ${r.expectedReadoutEnd} · ${escapeHtml(r.sponsor ?? '')}</small></li>`
       ), readouts.length, 'readouts')}` : '',
@@ -264,12 +272,34 @@ export function seoRouter(storage: StorageBackend): Router {
       const match = people.find(p => p.name.toLowerCase().includes(o.name.toLowerCase().split(',')[0]));
       return `<li>${match ? `<a href="/people/${encodeURIComponent(match.id)}">${escapeHtml(o.name)}</a>` : `<strong>${escapeHtml(o.name)}</strong>`}<small>${escapeHtml([o.role, o.affiliation].filter(Boolean).join(' · '))}</small></li>`;
     });
-    const sites = (trial.locations ?? []).map(l => `<li><strong>${escapeHtml(l.facility ?? 'Site')}</strong><small>${escapeHtml([l.city, l.state, l.country].filter(Boolean).join(', '))}</small></li>`);
+    const open = isOpen(trial);
+    const openSiteSet = new Set(openSites(trial));
+    const siteStatus = (status?: string) => status ? status.toLowerCase().replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()) : undefined;
+    // Open sites first: that is the question a prospective participant is asking
+    const sites = [...(trial.locations ?? [])].sort((a, b) => Number(openSiteSet.has(b)) - Number(openSiteSet.has(a))).map(l =>
+      `<li><strong>${escapeHtml(l.facility ?? 'Site')}</strong>${open && openSiteSet.has(l) ? ' <span class="tag">Enrolling</span>' : ''}<small>${escapeHtml([[l.city, l.state, l.country].filter(Boolean).join(', '), open ? undefined : siteStatus(l.status)].filter(Boolean).join(' · '))}</small></li>`);
+    const criteria = parseCriteria(trial.eligibilityCriteria);
+    const criteriaList = (title: string, items: string[], mark: string) => {
+      if (items.length === 0) return '';
+      const shown = ctx.signedIn ? items : items.slice(0, 5);
+      return `<h3 style="font-size:15px;color:#fff;margin:18px 0 6px">${title}</h3><ul class="items">${shown.map(i => `<li>${mark} ${escapeHtml(i)}</li>`).join('')}</ul>`
+        + (items.length > shown.length ? `<p><small>+ ${items.length - shown.length} more — <a href="/find-a-trial?trial=${encodeURIComponent(trial.nctId)}">see the full criteria and check your fit</a></small></p>` : '');
+    };
+    const who = [
+      `Ages ${ageRangeLabel(trial)}`,
+      trial.eligibility?.sex === 'FEMALE' ? 'women only' : trial.eligibility?.sex === 'MALE' ? 'men only' : 'all sexes',
+      trial.eligibility?.healthyVolunteers === true ? 'healthy volunteers accepted' : trial.eligibility?.healthyVolunteers === false ? 'must have the condition being studied' : undefined
+    ].filter(Boolean).join(' · ');
+    const groups = classifyConditions(trial).map(conditionGroup).filter((g): g is NonNullable<typeof g> => Boolean(g) && g!.slug !== 'healthy-volunteers');
+    const joinCta = open
+      ? `<p class="gate"><a class="btn" href="/find-a-trial?trial=${encodeURIComponent(trial.nctId)}">See if you may qualify</a> This study is ${trial.status === 'Recruiting' ? 'enrolling now' : 'opening soon'}${openSiteSet.size ? ` at ${openSiteSet.size} site${openSiteSet.size === 1 ? '' : 's'}` : ''}. Check your fit and ask Neuly to connect you with the study team.</p>`
+      : '';
 
     const body = [
       `<div class="kicker">Clinical ${trial.studyType === 'OBSERVATIONAL' ? 'observational study' : trial.studyType === 'EXPANDED_ACCESS' ? 'expanded access program' : 'trial'} · ${escapeHtml(trial.nctId)}</div>`,
       `<h1>${escapeHtml(trial.title)}</h1>`,
       `<p class="lede">${chips(trial.substances)}</p>`,
+      joinCta,
       `<h2>Key Facts</h2><ul class="items">`,
       fact('Status', trial.status), fact('Phase', trial.phase), fact('Study type', trial.studyType), fact('Design', [trial.allocation, trial.masking, trial.primaryPurpose].filter(Boolean).join(' · ')),
       fact('Sponsor', trial.sponsor), fact('Collaborators', trial.collaborators?.join(', ')), fact('Enrollment', trial.enrollment ? `${trial.enrollment} participants` : undefined),
@@ -279,11 +309,12 @@ export function seoRouter(storage: StorageBackend): Router {
       `</ul>`,
       trial.briefSummary ? `<h2>Summary</h2><div class="summary">${escapeHtml(trial.briefSummary)}</div>` : '',
       ctx.signedIn && trial.detailedDescription ? `<h2>Detailed description</h2><p>${escapeHtml(trial.detailedDescription)}</p>` : '',
-      ctx.signedIn && trial.eligibilityCriteria ? `<h2>Eligibility</h2><p style="white-space:pre-line">${escapeHtml(trial.eligibilityCriteria)}</p>` : '',
+      trial.eligibility || trial.eligibilityCriteria ? `<h2>Who can join</h2><p>${escapeHtml(who)}</p>${criteriaList('You may qualify if', criteria.inclusion, '✓')}${criteriaList('You may not qualify if', criteria.exclusion, '✕')}` : '',
+      trial.primaryOutcomes?.length ? `<h2>What the study measures</h2><ul class="items">${trial.primaryOutcomes.slice(0, 4).map(o => `<li>${escapeHtml(o)}</li>`).join('')}</ul>` : '',
       officials.length ? `<h2>Investigators</h2>${gatedList(ctx, officials, officials.length, 'investigators')}` : '',
       sites.length ? `<h2>Sites (${sites.length})</h2>${gatedList(ctx, sites, sites.length, 'sites')}` : '',
-      ctx.signedIn && ['Recruiting', 'Not Yet Recruiting', 'Enrolling by Invitation'].includes(trial.status)
-        ? `<p class="gate">Interested in participating? <a class="btn" href="/studies?interest=${encodeURIComponent(trial.id)}">Tell the study team</a></p>` : '',
+      joinCta,
+      groups.length || open ? `<h2>More studies like this</h2><p>${groups.map(g => `<a class="tag" href="/recruiting/conditions/${g.slug}">${escapeHtml(g.label)} studies recruiting</a>`).join(' ')} ${trial.substances.filter(x => x !== 'Other').map(x => `<a class="tag" href="/recruiting/substances/${slugify(x)}">${escapeHtml(x)} studies recruiting</a>`).join(' ')}</p>` : '',
       sourceLink(ctx, { url: trial.url, label: `View on ClinicalTrials.gov (${trial.nctId})` })
     ].join('\n');
 
@@ -292,7 +323,10 @@ export function seoRouter(storage: StorageBackend): Router {
       description,
       path: `/trials/${trial.nctId}`,
       entity: { type: 'clinical_trials', id: trial.id, title: trial.title },
-      jsonLd: { '@context': 'https://schema.org', '@type': 'MedicalTrial', name: trial.title, status: trial.status, phase: trial.phase, sponsor: trial.sponsor ? { '@type': 'Organization', name: trial.sponsor } : undefined, url: trial.url }
+      jsonLd: { '@context': 'https://schema.org', '@type': 'MedicalTrial', name: trial.title, status: trial.status, phase: trial.phase, sponsor: trial.sponsor ? { '@type': 'Organization', name: trial.sponsor } : undefined, url: trial.url,
+        description: trial.briefSummary?.slice(0, 500), identifier: trial.nctId,
+        healthCondition: trial.conditions.slice(0, 8).map(c => ({ '@type': 'MedicalCondition', name: c })),
+        studyLocation: (trial.locations ?? []).slice(0, 25).map(l => ({ '@type': 'AdministrativeArea', name: [l.facility, l.city, l.state, l.country].filter(Boolean).join(', ') })) }
     }, body, ctx));
   }));
 
@@ -611,7 +645,10 @@ export function seoRouter(storage: StorageBackend): Router {
         storage.load<FundingEvent>('funding_events')
       ]);
 
-      const urls = new Set<string>(['/', '/pricing', '/readouts-calendar', '/docs']);
+      const urls = new Set<string>(['/', '/pricing', '/readouts-calendar', '/docs', '/recruiting', '/find-a-trial']);
+      for (const g of CONDITION_GROUPS) urls.add(`/recruiting/conditions/${g.slug}`);
+      for (const s of SUBSTANCES) if (s !== 'Other') urls.add(`/recruiting/substances/${slugify(s)}`);
+      for (const s of US_STATES) urls.add(`/recruiting/states/${slugify(s[1])}`);
       for (const s of SUBSTANCES) if (s !== 'Other') urls.add(`/substances/${slugify(s)}`);
       for (const t of trials) urls.add(`/trials/${t.nctId}`);
       for (const c of companies) urls.add(`/company-profiles/${slugify(c.name)}`);
