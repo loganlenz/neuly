@@ -1,0 +1,32 @@
+# neuly.com is served by Netlify (site "neuly20"); the API and the
+# server-rendered pages run on Render (neuly-web, see render.yaml).
+#
+# Netlify compiles the frontend exactly as the server does at start
+# (crawlers/src/web/frontend.ts: web/src/*.jsx → one fingerprinted bundle in
+# web/dist) and serves that from its CDN. Without this file Netlify publishes
+# the repository root, which has no index.html — every URL is a 404.
+[build]
+  command = "cd crawlers && npm ci && npm run build:web"
+  publish = "web/dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Everything that is not a built file is answered by the server: the SPA
+# shell for client-side routes (/pricing, /account, …), the server-rendered
+# pages (/docs, /trials/:id, /recruiting, /sitemap.xml, robots.txt, …) and
+# relative /api links. Built files win because the rule is not forced.
+[[redirects]]
+  from = "/*"
+  to = "https://neuly-web.onrender.com/:splat"
+  status = 200
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
