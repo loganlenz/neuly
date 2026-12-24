@@ -5,17 +5,19 @@ import cors from 'cors';
 import compression from 'compression';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { DataType } from './utils/storage.js';
 import { createStorage } from './utils/storageBackend.js';
 import { attachUser, authRouter, apiKeysRouter, requirePlan, AuthedRequest } from './auth/auth.js';
 import { savesRouter } from './user/saves.js';
 import { alertsRouter } from './alerts/alerts.js';
 import { billingRouter, handleStripeWebhook } from './billing/stripe.js';
-import { seoRouter } from './web/seoPages.js';
+import { seoRouter, notFound, ctxOf } from './web/seoPages.js';
+import { appPageFor, renderShell } from './web/appPages.js';
 import { recruitingPagesRouter } from './web/recruitingPages.js';
 import { clampChangesSince, clampReadoutHorizon, toCsv } from './web/gating.js';
 import { ALL_DATA_TYPES } from './utils/storage.js';
+import { isSectorNews } from './utils/sectorNews.js';
 import { logger } from './utils/logger.js';
 import {
   ClinicalTrial,
@@ -43,6 +45,7 @@ import { trackingRouter, leadsRouter, partnersRouter, marketplaceAdminRouter } f
 import { CachingStorage } from './utils/cachingStorage.js';
 import { recruitingRouter, RecruitingData } from './recruiting/router.js';
 import { webRoot } from './web/frontend.js';
+import { corsOptionsFor } from './web/origins.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -50,12 +53,16 @@ const __dirname = dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3001;
 // Tables are read whole and filtered in memory, so the web server keeps a
-// short-lived copy; the live hub drops it the moment a crawl lands.
-const storage = new CachingStorage(await createStorage());
+// warm copy; the live hub refreshes it the moment a crawl lands.
+// Items crawled before the news relevance rules existed are still stored; they
+// are left out here rather than deleted.
+const storage = new CachingStorage(await createStorage(), undefined, {
+  news: item => isSectorNews(item as NewsItem)
+});
 const recruitingData = new RecruitingData(storage);
 const liveHub = new LiveHub(storage, {
-  onChanges: types => {
-    for (const type of types) storage.invalidate(type as DataType);
+  onChanges: async types => {
+    await storage.refresh(types as DataType[]);
     if (types.includes('clinical_trials')) recruitingData.invalidate();
   }
 });
@@ -77,17 +84,17 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
-// CORS. CORS_ORIGINS (comma separated) pins the allowed browser origins in
-// production; unset, every origin is reflected so a statically hosted
-// frontend works out of the box. API-key clients are unaffected either way.
-const allowedOrigins = (process.env.CORS_ORIGINS ?? '').split(',').map(s => s.trim()).filter(Boolean);
-app.use(cors({
-  origin: allowedOrigins.length > 0
-    ? (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin))
-    : true,
-  credentials: true,
-  exposedHeaders: ['X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset', 'X-Neuly-Rows', 'Retry-After']
-}));
+// CORS: the site itself (plus CORS_ORIGINS) may use the visitor's session;
+// any other origin may call the API, but only with an API key.
+app.use(cors((req, callback) => callback(null, corsOptionsFor(req.headers.origin))));
+
+// Responses depend on who is asking (previews, plans, sign-in state) and
+// reach visitors through Netlify's CDN, so shared caches must not keep them.
+// Routes serving the same bytes to everyone override this.
+app.use((_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('Cache-Control', 'private, no-cache');
+  next();
+});
 
 // Stripe webhook needs the raw bytes for signature verification, so it is
 // mounted before the JSON body parser.
@@ -917,16 +924,16 @@ app.get('/api/live', async (_req: Request, res: Response) => {
 // ERROR HANDLING
 // ============================================
 
-// Catch-all: serve index.html for non-API routes (SPA support)
-app.use((req: Request, res: Response, next: NextFunction) => {
+// Catch-all: the app shell for the app's own routes, a real 404 otherwise
+const shell = frontend && readFileSync(frontend.index, 'utf-8');
+app.use((req: Request, res: Response) => {
   if (req.path.startsWith('/api')) {
     return res.status(404).json({ error: 'Endpoint not found', docs: '/docs' });
   }
-  if (frontend) {
-    res.setHeader('Cache-Control', 'no-cache');
-    return res.sendFile(frontend.index);
-  }
-  next();
+  const page = shell && ['GET', 'HEAD'].includes(req.method) ? appPageFor(req.path) : undefined;
+  if (shell && page) return res.type('html').send(renderShell(shell, req.path, page));
+  if (/\.[a-z0-9]{1,5}$/i.test(req.path) || !['GET', 'HEAD'].includes(req.method)) return res.status(404).type('text').send('Not found');
+  return notFound(res, 'Page', ctxOf(req));
 });
 
 // Error handler
@@ -946,6 +953,10 @@ app.use((err: Error & { type?: string }, _req: Request, res: Response, _next: Ne
 // ============================================
 // START SERVER
 // ============================================
+
+// Read every table before taking traffic (Render keeps the old instance
+// serving until this one answers its health check), then keep them current.
+await storage.keepWarm();
 
 app.listen(PORT, () => {
   logger.info('='.repeat(50));

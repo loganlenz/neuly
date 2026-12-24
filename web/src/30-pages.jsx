@@ -75,7 +75,7 @@ const DashboardPage = ({ user, setCurrentPage }) => {
           <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#fff', marginBottom: '20px' }}>Quick Actions</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px' }}>
             {quickActions.map((action, i) => (
-              <div key={i} onClick={() => setCurrentPage(action.page)} style={{ padding: '28px', background: action.gradient, border: `1px solid ${action.color}30`, borderRadius: '20px', cursor: 'pointer', transition: 'all 0.3s', position: 'relative', overflow: 'hidden' }}>
+              <div key={i} {...pressable(() => setCurrentPage(action.page), 'link')} style={{ padding: '28px', background: action.gradient, border: `1px solid ${action.color}30`, borderRadius: '20px', cursor: 'pointer', transition: 'all 0.3s', position: 'relative', overflow: 'hidden' }}>
                 <div style={{ position: 'absolute', top: '-20px', right: '-20px', width: '100px', height: '100px', borderRadius: '50%', background: `${action.color}10`, filter: 'blur(30px)' }} />
                 <div style={{ position: 'relative' }}>
                   <div style={{ fontSize: '40px', marginBottom: '16px' }}>{action.icon}</div>
@@ -250,14 +250,14 @@ const CompaniesPage = ({ user, setSelectedCompany, setCurrentPage }) => {
         {activeTab === 'browse' && (
           <>
             <div style={{ display: 'flex', gap: '16px', marginBottom: '32px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search companies..." style={{ padding: '12px 20px', fontSize: '14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', outline: 'none', width: '250px' }} />
-              <select value={selectedStage} onChange={(e) => setSelectedStage(e.target.value)} style={{ padding: '12px 20px', fontSize: '14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', outline: 'none', cursor: 'pointer' }}>
+              <input aria-label="Search companies..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search companies..." style={{ padding: '12px 20px', fontSize: '14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', outline: 'none', width: '250px' }} />
+              <select aria-label="Stage" value={selectedStage} onChange={(e) => setSelectedStage(e.target.value)} style={{ padding: '12px 20px', fontSize: '14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', outline: 'none', cursor: 'pointer' }}>
                 {stages.map(s => <option key={s} value={s} style={{ background: '#1a1f1d' }}>{s === 'All' ? 'All Stages' : s}</option>)}
               </select>
-              <select value={selectedType} onChange={(e) => setSelectedType(e.target.value)} style={{ padding: '12px 20px', fontSize: '14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', outline: 'none', cursor: 'pointer' }}>
+              <select aria-label="Type" value={selectedType} onChange={(e) => setSelectedType(e.target.value)} style={{ padding: '12px 20px', fontSize: '14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', outline: 'none', cursor: 'pointer' }}>
                 {types.map(t => <option key={t} value={t} style={{ background: '#1a1f1d' }}>{t === 'All' ? 'All Types' : t}</option>)}
               </select>
-              <select value={selectedSubstance} onChange={(e) => setSelectedSubstance(e.target.value)} style={{ padding: '12px 20px', fontSize: '14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', outline: 'none', cursor: 'pointer' }}>
+              <select aria-label="Substance" value={selectedSubstance} onChange={(e) => setSelectedSubstance(e.target.value)} style={{ padding: '12px 20px', fontSize: '14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', outline: 'none', cursor: 'pointer' }}>
                 {substances.map(s => <option key={s} value={s} style={{ background: '#1a1f1d' }}>{s === 'All' ? 'All Substances' : s}</option>)}
               </select>
               <span style={{ fontSize: '14px', color: '#6b7370', marginLeft: 'auto' }}>{filteredCompanies.length} companies found</span>
@@ -428,11 +428,11 @@ const PeoplePage = ({ user, setSelectedPerson, setCurrentPage }) => {
         {activeTab === 'browse' && (
           <>
             <div style={{ display: 'flex', gap: '16px', marginBottom: '32px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search people..." style={{ padding: '12px 20px', fontSize: '14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', outline: 'none', width: '250px' }} />
-              <select value={selectedRole} onChange={(e) => setSelectedRole(e.target.value)} style={{ padding: '12px 20px', fontSize: '14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', outline: 'none', cursor: 'pointer' }}>
+              <input aria-label="Search people..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search people..." style={{ padding: '12px 20px', fontSize: '14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', outline: 'none', width: '250px' }} />
+              <select aria-label="Role" value={selectedRole} onChange={(e) => setSelectedRole(e.target.value)} style={{ padding: '12px 20px', fontSize: '14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', outline: 'none', cursor: 'pointer' }}>
                 {roles.map(r => <option key={r} value={r} style={{ background: '#1a1f1d' }}>{r === 'All' ? 'All Roles' : r}</option>)}
               </select>
-              <select value={selectedOrg} onChange={(e) => setSelectedOrg(e.target.value)} style={{ padding: '12px 20px', fontSize: '14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', outline: 'none', cursor: 'pointer' }}>
+              <select aria-label="Organization" value={selectedOrg} onChange={(e) => setSelectedOrg(e.target.value)} style={{ padding: '12px 20px', fontSize: '14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', outline: 'none', cursor: 'pointer' }}>
                 {orgs.map(o => <option key={o} value={o} style={{ background: '#1a1f1d' }}>{o === 'All' ? 'All Organizations' : o}</option>)}
               </select>
               <span style={{ fontSize: '14px', color: '#6b7370', marginLeft: 'auto' }}>{filteredPeople.length} people found</span>
@@ -1125,7 +1125,7 @@ const ResearchAgentPage = ({ user }) => {
         
         <div style={{ marginBottom: '24px' }}>
           <label style={{ display: 'block', fontSize: '14px', color: '#a0a8a4', marginBottom: '8px' }}>Agent Name</label>
-          <input 
+          <input aria-label="e.g., Depression Research" 
             type="text" 
             value={agentConfig.name} 
             onChange={(e) => setAgentConfig(prev => ({ ...prev, name: e.target.value }))}
@@ -1137,6 +1137,7 @@ const ResearchAgentPage = ({ user }) => {
         <div style={{ marginBottom: '24px' }}>
           <label style={{ display: 'block', fontSize: '14px', color: '#a0a8a4', marginBottom: '8px' }}>Research Focus</label>
           <select 
+            aria-label="Research focus"
             value={agentConfig.focus} 
             onChange={(e) => setAgentConfig(prev => ({ ...prev, focus: e.target.value }))}
             style={{ width: '100%', padding: '14px 18px', fontSize: '15px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#fff', outline: 'none', cursor: 'pointer' }}
@@ -1173,17 +1174,7 @@ const ResearchAgentPage = ({ user }) => {
               { key: 'includeAbstracts', label: 'Show paper abstracts' }
             ].map(opt => (
               <label key={opt.key} style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
-                <div 
-                  onClick={() => setAgentConfig(prev => ({ ...prev, [opt.key]: !prev[opt.key] }))}
-                  style={{ 
-                    width: '22px', height: '22px', borderRadius: '6px', 
-                    background: agentConfig[opt.key] ? '#7dd3c0' : 'rgba(255,255,255,0.1)',
-                    border: `1px solid ${agentConfig[opt.key] ? '#7dd3c0' : 'rgba(255,255,255,0.2)'}`,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center'
-                  }}
-                >
-                  {agentConfig[opt.key] && <span style={{ color: '#0a0f0d', fontSize: '14px', fontWeight: 600 }}>✓</span>}
-                </div>
+                <input type="checkbox" checked={agentConfig[opt.key]} onChange={() => setAgentConfig(prev => ({ ...prev, [opt.key]: !prev[opt.key] }))} style={{ width: '20px', height: '20px', accentColor: '#7dd3c0' }} />
                 <span style={{ fontSize: '14px', color: '#e8ebe9' }}>{opt.label}</span>
               </label>
             ))}
@@ -1251,7 +1242,7 @@ const ResearchAgentPage = ({ user }) => {
         <div>
           <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7370', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '16px' }}>Quick Filters</div>
           {['Psilocybin', 'MDMA', 'Ketamine', 'LSD', 'Ayahuasca'].map(substance => (
-            <div key={substance} onClick={() => { setActiveTab('chat'); setInput(`${substance} clinical research`); }} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.04)', cursor: 'pointer' }}>
+            <div key={substance} {...pressable(() => { setActiveTab('chat'); setInput(`${substance} clinical research`); })} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.04)', cursor: 'pointer' }}>
               <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: substanceColors[substance] || '#7dd3c0' }} />
               <span style={{ fontSize: '13px', color: '#a0a8a4' }}>{substance}</span>
               <span style={{ fontSize: '11px', color: '#6b7370', marginLeft: 'auto' }}>{papers.filter(p => (p.substances || []).includes(substance)).length}</span>
@@ -1342,7 +1333,7 @@ const ResearchAgentPage = ({ user }) => {
               <div style={{ maxWidth: '800px', margin: '0 auto' }}>
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-end' }}>
                   <div style={{ flex: 1 }}>
-                    <textarea
+                    <textarea aria-label="Ask about research, compare substances, find papers..."
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
                       onKeyDown={handleKeyDown}
@@ -1390,7 +1381,7 @@ const ResearchAgentPage = ({ user }) => {
                     </div>
                   </div>
                 ))}
-                <div onClick={() => setShowCreateAgent(true)} style={{ ...sharedStyles.card, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', border: '2px dashed rgba(255,255,255,0.1)', minHeight: '200px' }}>
+                <div {...pressable(() => setShowCreateAgent(true))} style={{ ...sharedStyles.card, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', border: '2px dashed rgba(255,255,255,0.1)', minHeight: '200px' }}>
                   <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: 'rgba(125,211,192,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px', marginBottom: '16px' }}>+</div>
                   <span style={{ fontSize: '16px', fontWeight: 500, color: '#7dd3c0' }}>Create New Agent</span>
                 </div>
@@ -1569,17 +1560,17 @@ const StudiesPage = ({ user }) => {
         </div>
 
         <div style={{ display: 'flex', gap: '16px', marginBottom: '32px', flexWrap: 'wrap' }}>
-          <input type="text" placeholder="Search studies or sponsors..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} style={{ flex: 1, minWidth: '250px', padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#fff', fontSize: '14px', outline: 'none' }} />
-          <select value={selectedSubstance} onChange={(e) => setSelectedSubstance(e.target.value)} style={{ padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', minWidth: '140px' }}>
+          <input aria-label="Search studies or sponsors..." type="text" placeholder="Search studies or sponsors..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} style={{ flex: 1, minWidth: '250px', padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#fff', fontSize: '14px', outline: 'none' }} />
+          <select aria-label="Substance" value={selectedSubstance} onChange={(e) => setSelectedSubstance(e.target.value)} style={{ padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', minWidth: '140px' }}>
             {substanceFilters.map(s => <option key={s} value={s}>{s === 'All' ? 'All Substances' : s}</option>)}
           </select>
-          <select value={selectedPhase} onChange={(e) => setSelectedPhase(e.target.value)} style={{ padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', minWidth: '120px' }}>
+          <select aria-label="Phase" value={selectedPhase} onChange={(e) => setSelectedPhase(e.target.value)} style={{ padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', minWidth: '120px' }}>
             {phaseFilters.map(p => <option key={p} value={p}>{p === 'All' ? 'All Phases' : p}</option>)}
           </select>
-          <select value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)} style={{ padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', minWidth: '130px' }}>
+          <select aria-label="Status" value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)} style={{ padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', minWidth: '130px' }}>
             {statusFilters.map(st => <option key={st} value={st}>{st === 'All' ? 'All Statuses' : st}</option>)}
           </select>
-          <select value={selectedType} onChange={(e) => setSelectedType(e.target.value)} style={{ padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', minWidth: '150px' }}>
+          <select aria-label="Type" value={selectedType} onChange={(e) => setSelectedType(e.target.value)} style={{ padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', minWidth: '150px' }}>
             {typeFilters.map(t => <option key={t} value={t}>{t === 'All' ? 'All Study Types' : t}</option>)}
           </select>
         </div>
@@ -1664,11 +1655,11 @@ const JobsPage = ({ user }) => {
         </div>
 
         <div style={{ display: 'flex', gap: '16px', marginBottom: '32px', flexWrap: 'wrap' }}>
-          <input type="text" placeholder="Search jobs or companies..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} style={{ flex: 1, minWidth: '250px', padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#fff', fontSize: '14px', outline: 'none' }} />
-          <select value={selectedType} onChange={(e) => setSelectedType(e.target.value)} style={{ padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', minWidth: '150px' }}>
+          <input aria-label="Search jobs or companies..." type="text" placeholder="Search jobs or companies..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} style={{ flex: 1, minWidth: '250px', padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#fff', fontSize: '14px', outline: 'none' }} />
+          <select aria-label="Type" value={selectedType} onChange={(e) => setSelectedType(e.target.value)} style={{ padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', minWidth: '150px' }}>
             {jobTypes.map(t => <option key={t} value={t}>{t === 'All' ? 'All Types' : t}</option>)}
           </select>
-          <select value={selectedLocation} onChange={(e) => setSelectedLocation(e.target.value)} style={{ padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', minWidth: '150px' }}>
+          <select aria-label="Location" value={selectedLocation} onChange={(e) => setSelectedLocation(e.target.value)} style={{ padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', minWidth: '150px' }}>
             {locations.map(l => <option key={l} value={l}>{l === 'All' ? 'All Locations' : l}</option>)}
           </select>
         </div>
@@ -1754,10 +1745,10 @@ const EventsPage = ({ user }) => {
         </div>
 
         <div style={{ display: 'flex', gap: '16px', marginBottom: '32px' }}>
-          <select value={selectedType} onChange={(e) => setSelectedType(e.target.value)} style={{ padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', minWidth: '150px' }}>
+          <select aria-label="Type" value={selectedType} onChange={(e) => setSelectedType(e.target.value)} style={{ padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', minWidth: '150px' }}>
             {eventTypes.map(t => <option key={t} value={t}>{t === 'All' ? 'All Types' : t}</option>)}
           </select>
-          <select value={selectedFormat} onChange={(e) => setSelectedFormat(e.target.value)} style={{ padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', minWidth: '150px' }}>
+          <select aria-label="Format" value={selectedFormat} onChange={(e) => setSelectedFormat(e.target.value)} style={{ padding: '14px 18px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', minWidth: '150px' }}>
             {formats.map(f => <option key={f} value={f}>{f === 'All' ? 'All Formats' : f}</option>)}
           </select>
         </div>

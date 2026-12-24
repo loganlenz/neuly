@@ -15,6 +15,8 @@ export interface CrawlerConfig {
 }
 
 export interface CrawlResult<T> {
+  /** Sources that answered, for snapshot crawls spanning several (see removalScope) */
+  coveredSources?: ReadonlySet<string>;
   success: boolean;
   data?: T[];
   errors?: string[];
@@ -48,7 +50,7 @@ export abstract class BaseCrawler<T extends CrawledData> {
       baseURL: this.config.baseUrl,
       timeout: this.config.timeout,
       headers: {
-        'User-Agent': 'Neuly Research Crawler/1.0 (https://neuly.io; research@neuly.io)',
+        'User-Agent': 'Neuly Research Crawler/1.0 (https://neuly.com; hello@neuly.com)',
         'Accept': 'application/json, application/xml, text/html',
         ...this.config.headers
       }
@@ -184,7 +186,9 @@ export abstract class BaseCrawler<T extends CrawledData> {
         logger.info(`[${this.config.name}] Crawling: ${query}`);
         const result = await this.crawl(query);
 
-        if (result.success && result.data) {
+        // Keep what did parse: a handful of malformed records must not throw
+        // away the hundreds of good ones fetched by the same query.
+        if (result.data && result.data.length > 0) {
           allData.push(...result.data);
           logger.info(`[${this.config.name}] Found ${result.data.length} items for: ${query}`);
         }

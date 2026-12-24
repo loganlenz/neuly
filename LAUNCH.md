@@ -74,7 +74,7 @@ docker run -e DATABASE_URL=postgres://... -e RUN_ON_START=true neuly npm run sch
 |---|---|---|
 | `DATABASE_URL` | both | Postgres; omit to fall back to JSON files (dev only) |
 | `SESSION_SECRET` | web | cookie signing — required in production |
-| `SITE_URL` | web | public URL for SEO pages, sitemap, Stripe redirects |
+| `SITE_URL` | web/scheduler | public URL for SEO pages, sitemap, email links, Stripe redirects (default in production: `https://neuly.com`) |
 | `RESEND_API_KEY`, `MAIL_FROM` | web/scheduler | alert + newsletter email delivery |
 | `STRIPE_SECRET_KEY`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_ENTERPRISE`, `STRIPE_WEBHOOK_SECRET` | web | Pro/Enterprise billing |
 | `LEGISCAN_API_KEY` | scheduler | state bill tracking (free key: legiscan.com/legiscan) |
@@ -82,7 +82,7 @@ docker run -e DATABASE_URL=postgres://... -e RUN_ON_START=true neuly npm run sch
 | `OPENALEX_MAILTO` | scheduler | OpenAlex polite pool |
 | `RUN_ON_START=true` | scheduler | crawl everything immediately on boot |
 | `ADMIN_EMAILS` | web | comma-separated operator emails promoted to the admin role |
-| `CORS_ORIGINS` | web | allowed browser origins when the frontend is hosted elsewhere (unset = any) |
+| `CORS_ORIGINS` | web | extra origins allowed to make signed-in API calls, comma-separated. `SITE_URL` always is; any other site gets public data only, without cookies |
 | `PLAN_PRICE_PRO`, `PLAN_PRICE_ENTERPRISE` | web | display prices on `/pricing` (defaults 79 / 499) |
 | `API_QUOTA_PRO`, `API_QUOTA_ENTERPRISE` | web | API requests per day per plan (defaults 2,000 / 100,000) |
 | `ANON_RATE_LIMIT_PER_MINUTE`, `SESSION_RATE_LIMIT_PER_MINUTE` | web | web traffic limits (defaults 120 / 600) |

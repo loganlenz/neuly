@@ -5,7 +5,8 @@ import { US_STATES } from '../recruiting/geo.js';
 import { RecruitingData, featuredSpotlights } from '../recruiting/router.js';
 import { pickSpotlights, Spotlight, SpotlightFilters } from '../recruiting/spotlights.js';
 import { logger } from '../utils/logger.js';
-import { ctxOf, escapeHtml, layout, notFound, PageContext, siteUrl, slugify } from './seoPages.js';
+import { ctxOf, escapeHtml, layout, notFound, PageContext, slugify } from './seoPages.js';
+import { siteUrl } from '../utils/siteUrl.js';
 
 /**
  * Server-rendered recruiting landing pages — the search-engine front door

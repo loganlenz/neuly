@@ -101,7 +101,7 @@ export class FundingCrawler extends BaseCrawler<FundingEvent> {
       timeout: 30000,
       headers: {
         // SEC requires a descriptive User-Agent with contact info
-        'User-Agent': 'Neuly Research contact@neuly.io',
+        'User-Agent': 'Neuly Research hello@neuly.com',
         'Accept': 'application/json, application/xml, text/xml, */*'
       }
     });

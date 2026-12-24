@@ -22,7 +22,7 @@ export class Mailer {
 
   constructor(options: { outboxDir?: string } = {}) {
     this.outboxDir = options.outboxDir ?? join(process.cwd(), 'data', 'outbox');
-    this.from = process.env.MAIL_FROM ?? 'Neuly <alerts@neuly.io>';
+    this.from = process.env.MAIL_FROM ?? 'Neuly <alerts@neuly.com>';
   }
 
   async send(email: OutgoingEmail): Promise<'sent' | 'outbox'> {

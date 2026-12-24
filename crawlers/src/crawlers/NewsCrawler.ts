@@ -3,6 +3,7 @@ import { XMLParser } from 'fast-xml-parser';
 import { BaseCrawler, CrawlResult, cleanText } from '../core/BaseCrawler.js';
 import { Company, NewsItem, NewsItemSchema } from '../models/types.js';
 import { detectSubstances } from '../utils/substances.js';
+import { isDiversifiedCompany, isSectorNews } from '../utils/sectorNews.js';
 import { logger } from '../utils/logger.js';
 
 interface RssItem {
@@ -100,8 +101,6 @@ const EIGHT_K_ITEMS: Record<string, string> = {
 /** Auto-generated quote pages, not news ("XYZ Stock Price, News, Quote & History") */
 const QUOTE_PAGE = /stock price, news, quote|stock quote,? price and forecast|stock price (today|quote)\b|\bquote & history\b/i;
 
-const PSYCHEDELIC_HEADLINE = /psychedelic|hallucinogen|entheogen|plant medicine|natural medicine|magic mushroom|microdos/i;
-
 /**
  * Industry news crawler — the platform's fastest-moving feed.
  *
@@ -128,7 +127,7 @@ export class NewsCrawler extends BaseCrawler<NewsItem> {
       timeout: 20000,
       headers: {
         // SEC requires a descriptive User-Agent with contact info
-        'User-Agent': 'Neuly Research contact@neuly.io',
+        'User-Agent': 'Neuly Research hello@neuly.com',
         'Accept': 'application/json, application/rss+xml, application/xml, text/xml, */*'
       }
     });
@@ -141,7 +140,8 @@ export class NewsCrawler extends BaseCrawler<NewsItem> {
     const items: NewsItem[] = [];
     const errors: string[] = [];
 
-    const publicCompanies = this.companies.filter(c => c.ticker || c.stage === 'Public');
+    const sectorCompanies = this.companies.filter(c => !isDiversifiedCompany(c.name));
+    const publicCompanies = sectorCompanies.filter(c => c.ticker || c.stage === 'Public');
     const companyQueries = publicCompanies.map(c => `"${c.name}"`);
     const queries = [...NEWS_TOPIC_QUERIES, ...companyQueries];
 
@@ -156,7 +156,7 @@ export class NewsCrawler extends BaseCrawler<NewsItem> {
     for (const batch of newsResults) items.push(...batch);
     logger.info(`[NewsCrawler] Google News: ${items.length} relevant items from ${queries.length} queries`);
 
-    const filers = await this.withCiks(this.companies);
+    const filers = await this.withCiks(sectorCompanies);
     const filingResults = await Promise.all(filers.map(async company => {
       try {
         return await this.recentSecFilings(company);
@@ -316,9 +316,7 @@ export class NewsCrawler extends BaseCrawler<NewsItem> {
   private isRelevant(item: Partial<NewsItem>): boolean {
     const title = item.title ?? '';
     if (QUOTE_PAGE.test(title)) return false;
-    return (item.substances?.length ?? 0) > 0
-      || (item.companies?.length ?? 0) > 0
-      || PSYCHEDELIC_HEADLINE.test(title);
+    return isSectorNews({ title, category: 'News', substances: item.substances ?? [], companies: item.companies ?? [] });
   }
 
   /** Tracked companies named in text: word-bounded names (≥4 chars) or tickers */

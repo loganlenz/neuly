@@ -13,7 +13,7 @@ const HeroSection = ({ setCurrentPage, openAuth }) => (
           research.
         </h1>
         <p style={{ fontSize: '19px', lineHeight: 1.7, color: '#a0a8a4', marginBottom: '40px' }}>
-          The world's most comprehensive platform for plant medicine science. Access clinical studies, peer-reviewed research, educational courses, and connect with practitioners.
+          Clinical studies, peer-reviewed research, companies, policy and care providers in plant and psychedelic medicine — gathered from public sources and updated around the clock.
         </p>
         <div style={{ display: 'flex', gap: '16px', marginBottom: '56px', flexWrap: 'wrap' }}>
           <button onClick={() => openAuth('signup')} style={sharedStyles.button}>Get Started Free</button>
@@ -34,11 +34,11 @@ const SubstancesSection = () => {
   const substanceStats = apiData?.stats?.substanceStats || {};
   const SUBSTANCE_DESCRIPTIONS = {
     'Psilocybin': 'Mushroom-derived compound',
-    'Ketamine': 'FDA-approved therapy',
-    'MDMA': 'PTSD breakthrough therapy',
+    'Ketamine': 'Esketamine is FDA-approved',
+    'MDMA': 'Studied for PTSD',
     'LSD': 'Classic psychedelic research',
     'Ayahuasca': 'Traditional plant brew',
-    'Ibogaine': 'Addiction treatment',
+    'Ibogaine': 'Studied for addiction',
     'Cannabis': 'Cannabinoid research',
     'DMT': 'Short-acting psychedelic',
     '5-MeO-DMT': 'Fast-acting tryptamine',
@@ -54,10 +54,10 @@ const SubstancesSection = () => {
     <section style={{ ...sectionTextures.substances, padding: '80px 0 100px' }}>
       <div style={{ ...sharedStyles.section, padding: '0 40px', maxWidth: '1280px', margin: '0 auto' }}>
       <h2 style={sharedStyles.sectionTitle}>Explore by Substance</h2>
-      <p style={sharedStyles.sectionSubtitle}>Browse our comprehensive database of natural medicine research.</p>
+      <p style={sharedStyles.sectionSubtitle}>See the studies, papers and companies behind each medicine.</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
         {substances.map((sub, i) => (
-          <div key={i} style={{ ...sharedStyles.card, display: 'flex', alignItems: 'center', gap: '20px', cursor: 'pointer' }}>
+          <a key={sub.name} href={`/substances/${slugifyJs(sub.name)}`} style={{ ...sharedStyles.card, display: 'flex', alignItems: 'center', gap: '20px', textDecoration: 'none' }}>
             <div style={{ width: '56px', height: '56px', borderRadius: '16px', backgroundColor: `${sub.color}12`, border: `1px solid ${sub.color}40`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <div style={{ width: '16px', height: '16px', borderRadius: '50%', backgroundColor: sub.color }} />
             </div>
@@ -69,7 +69,7 @@ const SubstancesSection = () => {
               <div style={{ fontSize: '20px', fontWeight: 600, color: sub.color }}>{sub.count}</div>
               <div style={{ fontSize: '12px', color: '#6b7370' }}>studies</div>
             </div>
-          </div>
+          </a>
         ))}
       </div>
       </div>
@@ -108,7 +108,7 @@ const CompaniesHomeSection = ({ setCurrentPage }) => {
         <p style={{ ...sharedStyles.sectionSubtitle, color: '#6b7370' }}>Explore {companyCount != null ? companyCount.toLocaleString() : 'the'} companies advancing natural medicine research, from biotech pioneers to clinical service providers.</p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px', marginBottom: '48px' }}>
           {featuredCompanies.map((company, i) => (
-            <div key={i} style={{ background: '#fff', borderRadius: '16px', padding: '28px', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
+            <a key={company.id} href={entityPath('companies', company)} style={{ display: 'block', background: '#fff', borderRadius: '16px', padding: '28px', boxShadow: '0 2px 12px rgba(0,0,0,0.06)', textDecoration: 'none' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '16px' }}>
                 <div style={{ width: '56px', height: '56px', borderRadius: '14px', background: 'linear-gradient(135deg, rgba(125,211,192,0.15), rgba(168,197,226,0.15))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px' }}>{company.logo}</div>
                 <div>
@@ -119,12 +119,12 @@ const CompaniesHomeSection = ({ setCurrentPage }) => {
                   </div>
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: '6px' }}>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                 {company.substances.map((sub, j) => (
                   <span key={j} style={{ padding: '4px 10px', fontSize: '11px', fontWeight: 600, background: `${substanceColors[sub]}15`, color: substanceColors[sub], borderRadius: '4px' }}>{sub}</span>
                 ))}
               </div>
-            </div>
+            </a>
           ))}
         </div>
         <div style={{ textAlign: 'center' }}>
@@ -140,7 +140,7 @@ const PeopleHomeSection = ({ setCurrentPage }) => {
   const apiData = useApiData();
   const featuredPeople = (apiData?.people || []).slice(0, 6).map(p => {
     const n = normalizePerson(p);
-    return { name: n.name, role: n.title || n.role, org: n.org, image: n.image };
+    return { name: n.name, role: n.title || n.role, org: n.org, imageUrl: p.imageUrl };
   });
   const peopleCount = apiData?.stats?.counts?.people;
   return (
@@ -151,8 +151,8 @@ const PeopleHomeSection = ({ setCurrentPage }) => {
             <NeulyLogo height={28} suffix="people" />
           </span>
         </div>
-        <h2 style={sharedStyles.sectionTitle}>Connect with Industry Leaders</h2>
-        <p style={sharedStyles.sectionSubtitle}>Network with {peopleCount != null ? peopleCount.toLocaleString() : 'the'} researchers, executives, clinicians, and advocates shaping the future of natural medicine.</p>
+        <h2 style={sharedStyles.sectionTitle}>People Shaping the Field</h2>
+        <p style={sharedStyles.sectionSubtitle}>Follow {peopleCount != null ? peopleCount.toLocaleString() : 'the'} researchers, executives, clinicians, and advocates shaping the future of natural medicine.</p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px', marginBottom: '48px' }}>
           {featuredPeople.map((person, i) => (
             <div key={i} style={{ ...sharedStyles.card, textAlign: 'center' }}>

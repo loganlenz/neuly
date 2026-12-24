@@ -5,7 +5,8 @@ import { StorageBackend } from '../utils/storageBackend.js';
 import { ALL_DATA_TYPES, DataType } from '../utils/storage.js';
 import { CrawledData } from '../models/types.js';
 import { planFor, PLANS } from '../web/plans.js';
-import { RateLimiter, setRateLimitHeaders, clientIp } from '../web/rateLimit.js';
+import { RateLimiter, setRateLimitHeaders, clientIp, peerIp, PEER_CEILING_FACTOR } from '../web/rateLimit.js';
+import { siteUrl } from '../utils/siteUrl.js';
 import { QUERY_PARAMS_BY_TYPE, filterDataset, sortDataset } from '../web/dataQuery.js';
 import { toCsv } from '../web/gating.js';
 import { logger } from '../utils/logger.js';
@@ -111,8 +112,9 @@ export function apiTrafficPolicy() {
       }
 
       const result = minute.hit(`ip:${clientIp(req)}`, anonPerMinute);
+      const peer = minute.hit(`peer:${peerIp(req)}`, anonPerMinute * PEER_CEILING_FACTOR);
       setRateLimitHeaders(res, result);
-      if (!result.allowed) {
+      if (!result.allowed || !peer.allowed) {
         res.setHeader('Retry-After', String(Math.max(1, result.resetAt - Math.floor(Date.now() / 1000))));
         res.status(429).json({ error: 'Too many requests — sign in or use an API key for higher limits', docs: '/docs' });
         return;
@@ -123,10 +125,6 @@ export function apiTrafficPolicy() {
       next();
     }
   };
-}
-
-function siteUrl(): string {
-  return (process.env.SITE_URL ?? 'http://localhost:3001').replace(/\/$/, '');
 }
 
 /** OpenAPI 3.0 description of the public surface. Exported for tests. */
@@ -380,7 +378,7 @@ ${sections}
 
 <h2 id="sources">Sources</h2>
 <p class="muted">ClinicalTrials.gov API v2 · PubMed / Europe PMC · bioRxiv, medRxiv and other preprint servers · OpenAlex · SEC EDGAR (submissions, full-text search, Forms D, 3/4/5, 8-K and periodic filings) · NIH RePORTER · LegiScan · Federal Register · Oregon Psilocybin Services · Greenhouse, Lever, Ashby and Workable job boards · Google News · exchange quotes. Every record carries <code>source</code> and <code>crawledAt</code>; derived people and companies carry <code>evidence</code>.</p>
-<p class="muted">Terms: data is provided for research and commercial analysis under your plan; redistribution of bulk data requires an Enterprise agreement. Contact <a href="mailto:api@neuly.io">api@neuly.io</a>.</p>
+<p class="muted">Terms: data is provided for research and commercial analysis under your plan; redistribution of bulk data requires an Enterprise agreement. Contact <a href="mailto:api@neuly.com">api@neuly.com</a>.</p>
 </main></body></html>`;
 }
 

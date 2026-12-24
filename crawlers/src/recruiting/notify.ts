@@ -1,3 +1,4 @@
+import { siteUrl } from '../utils/siteUrl.js';
 import { getAppDb, appDbAvailable } from '../db/appDb.js';
 import { StorageBackend } from '../utils/storageBackend.js';
 import { ChangeEvent, ClinicalTrial } from '../models/types.js';
@@ -6,7 +7,6 @@ import { logger } from '../utils/logger.js';
 import { matchTrials, TrialMatch } from './matching.js';
 import { storedToMatchProfile } from './router.js';
 
-const siteUrl = () => (process.env.SITE_URL ?? 'http://localhost:3001').replace(/\/$/, '');
 const esc = (text: string) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Trial ids that opened to enrolment in these change events (new record, or status flipped to Recruiting) */

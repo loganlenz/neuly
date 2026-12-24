@@ -83,7 +83,7 @@ export class AtsDiscovery {
     this.client = axios.create({
       timeout: 15000,
       headers: {
-        'User-Agent': 'Neuly Research Crawler/1.0 (https://neuly.io; research@neuly.io)',
+        'User-Agent': 'Neuly Research Crawler/1.0 (https://neuly.com; hello@neuly.com)',
         'Accept': 'application/json'
       },
       // Probing: 404s are expected, don't throw on them

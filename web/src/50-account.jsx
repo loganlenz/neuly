@@ -163,14 +163,14 @@ const AddToDatasetButton = ({ entityType, entityId, entityTitle, style, compact 
           {datasets.length === 0 && <div style={{ fontSize: '13px', color: '#a0a8a4', padding: '4px 8px 10px' }}>You have no datasets yet — create one below.</div>}
           <div style={{ maxHeight: '180px', overflowY: 'auto' }}>
             {datasets.map(d => (
-              <div key={d.id} onClick={() => !busy && add(d.id)} style={{ padding: '9px 8px', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', color: '#e8ebe9', display: 'flex', justifyContent: 'space-between' }}>
+              <div key={d.id} {...pressable(() => !busy && add(d.id))} style={{ padding: '9px 8px', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', color: '#e8ebe9', display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.name}</span>
                 <span style={{ color: '#6b7370', fontSize: '12px', flexShrink: 0, marginLeft: '8px' }}>{d.itemCount || 0}</span>
               </div>
             ))}
           </div>
           <form onSubmit={createAndAdd} style={{ display: 'flex', gap: '6px', marginTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '10px' }}>
-            <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="New dataset name" style={{ ...fieldStyle, padding: '9px 10px', fontSize: '13px' }} />
+            <input aria-label="New dataset name" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="New dataset name" style={{ ...fieldStyle, padding: '9px 10px', fontSize: '13px' }} />
             <button type="submit" disabled={busy} style={{ ...smallButton, padding: '9px 12px', whiteSpace: 'nowrap' }}>Create</button>
           </form>
         </div>
@@ -197,7 +197,7 @@ const PricingPage = ({ user, openAuth, setCurrentPage }) => {
     if (!user) { openAuth('signup'); return; }
     if (user.plan === plan.id) { setCurrentPage('account'); return; }
     if (!billingEnabled || !plan.stripeConfigured) {
-      window.location.href = `mailto:sales@neuly.io?subject=Neuly ${plan.name} plan&body=Hi — I'd like to upgrade ${user.email} to the ${plan.name} plan.`;
+      window.location.href = `mailto:hello@neuly.com?subject=Neuly ${plan.name} plan&body=Hi — I'd like to upgrade ${user.email} to the ${plan.name} plan.`;
       return;
     }
     setBusy(plan.id);
@@ -253,7 +253,7 @@ const PricingPage = ({ user, openAuth, setCurrentPage }) => {
             <div key={q}><h4 style={{ fontSize: '15px', color: '#fff', marginBottom: '8px' }}>{q}</h4><p style={{ fontSize: '14px', color: '#a0a8a4', lineHeight: 1.6 }}>{a}</p></div>
           ))}
         </div>
-        <p style={{ textAlign: 'center', fontSize: '13px', color: '#6b7370', marginTop: '24px' }}>Developers: read the <a href="/docs" style={{ color: '#7dd3c0' }}>API documentation</a>. Enterprise and data-licensing questions: <a href="mailto:sales@neuly.io" style={{ color: '#7dd3c0' }}>sales@neuly.io</a>.</p>
+        <p style={{ textAlign: 'center', fontSize: '13px', color: '#6b7370', marginTop: '24px' }}>Developers: read the <a href="/docs" style={{ color: '#7dd3c0' }}>API documentation</a>. Enterprise and data-licensing questions: <a href="mailto:hello@neuly.com" style={{ color: '#7dd3c0' }}>hello@neuly.com</a>.</p>
       </div>
     </div>
   );
@@ -321,9 +321,9 @@ const ProfileTab = ({ user, setUser }) => {
   };
   return (
     <form onSubmit={save} style={{ ...sharedStyles.card, maxWidth: '560px' }}>
-      <div style={{ marginBottom: '16px' }}><label style={labelStyle}>Name</label><input value={name} onChange={(e) => setName(e.target.value)} style={fieldStyle} /></div>
-      <div style={{ marginBottom: '16px' }}><label style={labelStyle}>Organization</label><input value={organization} onChange={(e) => setOrganization(e.target.value)} placeholder="Company, fund, clinic or university" style={fieldStyle} /></div>
-      <div style={{ marginBottom: '16px' }}><label style={labelStyle}>Email</label><input value={user.email} disabled style={{ ...fieldStyle, color: '#6b7370' }} /></div>
+      <div style={{ marginBottom: '16px' }}><label htmlFor="account-name" style={labelStyle}>Name</label><input id="account-name" value={name} onChange={(e) => setName(e.target.value)} style={fieldStyle} /></div>
+      <div style={{ marginBottom: '16px' }}><label htmlFor="account-org" style={labelStyle}>Organization</label><input id="account-org" value={organization} onChange={(e) => setOrganization(e.target.value)} placeholder="Company, fund, clinic or university" style={fieldStyle} /></div>
+      <div style={{ marginBottom: '16px' }}><label htmlFor="account-email" style={labelStyle}>Email</label><input id="account-email" value={user.email} disabled style={{ ...fieldStyle, color: '#6b7370' }} /></div>
       <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: '#a0a8a4', marginBottom: '24px', cursor: 'pointer' }}>
         <input type="checkbox" checked={newsletter} onChange={(e) => setNewsletter(e.target.checked)} /> Send me the weekly Neuly digest (what changed across trials, policy, funding and research)
       </label>
@@ -425,7 +425,7 @@ const ApiKeysTab = ({ user, setCurrentPage }) => {
         )}
         {hasApi && (
           <form onSubmit={createKey} style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Key label (e.g. warehouse sync)" style={{ ...fieldStyle, flex: 1, minWidth: '220px' }} />
+            <input aria-label="Key label (e.g. warehouse sync)" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Key label (e.g. warehouse sync)" style={{ ...fieldStyle, flex: 1, minWidth: '220px' }} />
             <button type="submit" disabled={busy} style={smallButton}>{busy ? 'Creating…' : 'Create API key'}</button>
           </form>
         )}
@@ -487,8 +487,8 @@ const AlertsTab = ({ user, setCurrentPage }) => {
         <h3 style={{ fontSize: '18px', color: '#fff', marginBottom: '6px' }}>Email alerts</h3>
         <p style={{ fontSize: '14px', color: '#a0a8a4', marginBottom: '16px' }}>Every crawl is diffed against the last. Pick a dataset and an optional keyword and we email you the matching changes each hour — new trials, status changes, filings, bills, funding rounds, stock moves.{user.plan === 'free' ? ' Free includes 1 alert; Pro is unlimited.' : ''}</p>
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <select value={entityType} onChange={(e) => setEntityType(e.target.value)} style={{ ...fieldStyle, width: 'auto', minWidth: '180px' }}>{ALERT_TYPES.map(([v, l]) => <option key={v} value={v} style={{ background: '#1a1f1d' }}>{l}</option>)}</select>
-          <input value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Keyword (optional): COMPASS, psilocybin, Oregon…" style={{ ...fieldStyle, flex: 1, minWidth: '220px' }} />
+          <select aria-label="Record type" value={entityType} onChange={(e) => setEntityType(e.target.value)} style={{ ...fieldStyle, width: 'auto', minWidth: '180px' }}>{ALERT_TYPES.map(([v, l]) => <option key={v} value={v} style={{ background: '#1a1f1d' }}>{l}</option>)}</select>
+          <input aria-label="Keyword (optional): COMPASS, psilocybin, Oregon…" value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Keyword (optional): COMPASS, psilocybin, Oregon…" style={{ ...fieldStyle, flex: 1, minWidth: '220px' }} />
           <button type="submit" disabled={busy} style={smallButton}>{busy ? 'Saving…' : 'Add alert'}</button>
         </div>
       </form>
@@ -528,14 +528,14 @@ const SecurityTab = ({ user, signOut }) => {
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
       <form onSubmit={change} style={sharedStyles.card}>
         <h3 style={{ fontSize: '18px', color: '#fff', marginBottom: '16px' }}>Change password</h3>
-        <div style={{ marginBottom: '12px' }}><input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} placeholder="Current password" autoComplete="current-password" style={fieldStyle} /></div>
-        <div style={{ marginBottom: '16px' }}><input type="password" value={next} onChange={(e) => setNext(e.target.value)} placeholder="New password (8+ characters)" minLength={8} autoComplete="new-password" style={fieldStyle} /></div>
+        <div style={{ marginBottom: '12px' }}><input aria-label="Current password" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} placeholder="Current password" autoComplete="current-password" style={fieldStyle} /></div>
+        <div style={{ marginBottom: '16px' }}><input aria-label="New password (8+ characters)" type="password" value={next} onChange={(e) => setNext(e.target.value)} placeholder="New password (8+ characters)" minLength={8} autoComplete="new-password" style={fieldStyle} /></div>
         <button type="submit" disabled={busy} style={smallButton}>{busy ? 'Updating…' : 'Update password'}</button>
       </form>
       <div style={{ ...sharedStyles.card, border: '1px solid rgba(229,115,115,0.25)' }}>
         <h3 style={{ fontSize: '18px', color: '#fff', marginBottom: '6px' }}>Delete account</h3>
         <p style={{ fontSize: '13px', color: '#a0a8a4', marginBottom: '16px' }}>Removes your profile, datasets, alerts, saved items and API keys. Active subscriptions should be cancelled in the billing portal first.</p>
-        <div style={{ marginBottom: '12px' }}><input type="password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} placeholder="Confirm with your password" style={fieldStyle} /></div>
+        <div style={{ marginBottom: '12px' }}><input aria-label="Confirm with your password" type="password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} placeholder="Confirm with your password" style={fieldStyle} /></div>
         <button onClick={deleteAccount} style={dangerOutline}>Delete my account</button>
       </div>
     </div>
@@ -562,10 +562,10 @@ const ResetPasswordPage = ({ onAuthed, openAuth }) => {
       <form onSubmit={submit} style={{ ...sharedStyles.card, width: '420px', maxWidth: '100%', padding: '32px' }}>
         <NeulyLogo height={20} />
         <h2 style={{ fontFamily: '"Fraunces", serif', fontSize: '26px', color: '#fff', margin: '16px 0 6px' }}>Choose a new password</h2>
-        {!token ? <p style={{ fontSize: '14px', color: '#e57373' }}>This link is missing its token. Request a new one from <span onClick={() => openAuth('forgot')} style={{ color: '#7dd3c0', cursor: 'pointer' }}>Forgot password</span>.</p> : (
+        {!token ? <p style={{ fontSize: '14px', color: '#e57373' }}>This link is missing its token. Request a new one from <button type="button" onClick={() => openAuth('forgot')} style={{ ...textButton, color: '#7dd3c0', cursor: 'pointer' }}>Forgot password</button>.</p> : (
           <>
             <p style={{ fontSize: '14px', color: '#6b7370', marginBottom: '20px' }}>Links work once and expire after an hour.</p>
-            <div style={{ marginBottom: '16px' }}><input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="New password (8+ characters)" autoComplete="new-password" style={authInputStyle} /></div>
+            <div style={{ marginBottom: '16px' }}><input aria-label="New password (8+ characters)" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="New password (8+ characters)" autoComplete="new-password" style={authInputStyle} /></div>
             {error && <div style={{ marginBottom: '16px', padding: '12px 16px', fontSize: '13px', color: '#e57373', background: 'rgba(229,115,115,0.1)', border: '1px solid rgba(229,115,115,0.3)', borderRadius: '10px' }}>{error}</div>}
             <button type="submit" disabled={busy} style={{ ...sharedStyles.button, width: '100%' }}>{busy ? 'Resetting…' : 'Reset password'}</button>
           </>
@@ -638,8 +638,8 @@ const DatasetsPage = ({ user, openAuth, setCurrentPage }) => {
         </div>
 
         <form onSubmit={createDataset} style={{ ...sharedStyles.card, display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '28px' }}>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="New dataset name — e.g. Phase 3 psilocybin programs" style={{ ...fieldStyle, flex: 2, minWidth: '220px' }} />
-          <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description (optional)" style={{ ...fieldStyle, flex: 3, minWidth: '220px' }} />
+          <input aria-label="New dataset name — e.g. Phase 3 psilocybin programs" value={name} onChange={(e) => setName(e.target.value)} placeholder="New dataset name — e.g. Phase 3 psilocybin programs" style={{ ...fieldStyle, flex: 2, minWidth: '220px' }} />
+          <input aria-label="Description (optional)" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description (optional)" style={{ ...fieldStyle, flex: 3, minWidth: '220px' }} />
           <button type="submit" disabled={busy || atLimit} style={{ ...smallButton, opacity: atLimit ? 0.5 : 1 }}>{atLimit ? 'Plan limit reached' : busy ? 'Creating…' : 'Create dataset'}</button>
           {atLimit && <button type="button" onClick={() => setCurrentPage('pricing')} style={smallOutline}>Upgrade for unlimited</button>}
         </form>
@@ -652,7 +652,7 @@ const DatasetsPage = ({ user, openAuth, setCurrentPage }) => {
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
             {datasets.map(d => (
-              <div key={d.id} onClick={() => setSelected(d.id)} style={{ ...sharedStyles.card, cursor: 'pointer' }}>
+              <div key={d.id} {...pressable(() => setSelected(d.id))} style={{ ...sharedStyles.card, cursor: 'pointer' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', marginBottom: '8px' }}>
                   <h3 style={{ fontSize: '18px', color: '#fff', fontWeight: 600 }}>{d.name}</h3>
                   {d.isPublic && <span style={{ fontSize: '11px', color: '#7dd3c0', fontWeight: 600, flexShrink: 0 }}>SHARED</span>}
@@ -722,13 +722,13 @@ const DatasetDetail = ({ id, user, onBack, setCurrentPage }) => {
               <div style={{ flex: 1, minWidth: '260px' }}>
                 {editing ? (
                   <form onSubmit={saveMeta} style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxWidth: '560px' }}>
-                    <input value={name} onChange={(e) => setName(e.target.value)} style={fieldStyle} />
-                    <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description" style={fieldStyle} />
+                    <input aria-label="Dataset name" value={name} onChange={(e) => setName(e.target.value)} style={fieldStyle} />
+                    <input aria-label="Description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description" style={fieldStyle} />
                     <div style={{ display: 'flex', gap: '8px' }}><button type="submit" style={smallButton}>Save</button><button type="button" onClick={() => setEditing(false)} style={smallOutline}>Cancel</button></div>
                   </form>
                 ) : (
                   <>
-                    <h1 style={{ fontFamily: '"Fraunces", serif', fontSize: isMobile ? '28px' : '36px', fontWeight: 600, color: '#fff' }}>{ds.name} <span onClick={() => setEditing(true)} style={{ fontSize: '13px', color: '#6b7370', cursor: 'pointer', fontFamily: '"DM Sans", sans-serif', marginLeft: '8px' }}>edit</span></h1>
+                    <h1 style={{ fontFamily: '"Fraunces", serif', fontSize: isMobile ? '28px' : '36px', fontWeight: 600, color: '#fff' }}>{ds.name} <button type="button" aria-label="Rename dataset" onClick={() => setEditing(true)} style={{ ...textButton, fontSize: '13px', color: '#6b7370', cursor: 'pointer', fontFamily: '"DM Sans", sans-serif', marginLeft: '8px' }}>edit</button></h1>
                     {ds.description && <p style={{ fontSize: '15px', color: '#a0a8a4', marginTop: '6px' }}>{ds.description}</p>}
                     <p style={{ fontSize: '13px', color: '#6b7370', marginTop: '8px' }}>{data.items.length} picked items · {data.queries.length} live quer{data.queries.length === 1 ? 'y' : 'ies'} · {data.total} rows right now{data.missing && data.missing.length > 0 ? ` · ${data.missing.length} item${data.missing.length === 1 ? '' : 's'} no longer in the database` : ''}</p>
                   </>
@@ -754,11 +754,11 @@ const DatasetDetail = ({ id, user, onBack, setCurrentPage }) => {
                 <form onSubmit={addQuery} style={sharedStyles.card}>
                   <h3 style={{ fontSize: '16px', color: '#fff', marginBottom: '6px' }}>Add a live query</h3>
                   <p style={{ fontSize: '13px', color: '#6b7370', marginBottom: '14px' }}>Rows matching these filters are part of the dataset and refresh automatically as crawls land.</p>
-                  <select value={queryType} onChange={(e) => { setQueryType(e.target.value); setQueryParams({}); }} style={{ ...fieldStyle, marginBottom: '10px' }}>{Object.keys(QUERY_FIELDS).map(t => <option key={t} value={t} style={{ background: '#1a1f1d' }}>{ENTITY_TYPE_LABELS[t]}</option>)}</select>
+                  <select aria-label="Dataset" value={queryType} onChange={(e) => { setQueryType(e.target.value); setQueryParams({}); }} style={{ ...fieldStyle, marginBottom: '10px' }}>{Object.keys(QUERY_FIELDS).map(t => <option key={t} value={t} style={{ background: '#1a1f1d' }}>{ENTITY_TYPE_LABELS[t]}</option>)}</select>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '10px' }}>
-                    {QUERY_FIELDS[queryType].map(f => <input key={f} value={queryParams[f] || ''} onChange={(e) => setQueryParams({ ...queryParams, [f]: e.target.value })} placeholder={f} style={{ ...fieldStyle, padding: '9px 12px', fontSize: '13px' }} />)}
+                    {QUERY_FIELDS[queryType].map(f => <input aria-label={f} key={f} value={queryParams[f] || ''} onChange={(e) => setQueryParams({ ...queryParams, [f]: e.target.value })} placeholder={f} style={{ ...fieldStyle, padding: '9px 12px', fontSize: '13px' }} />)}
                   </div>
-                  <input value={queryLabel} onChange={(e) => setQueryLabel(e.target.value)} placeholder="Label (optional)" style={{ ...fieldStyle, marginBottom: '10px' }} />
+                  <input aria-label="Label (optional)" value={queryLabel} onChange={(e) => setQueryLabel(e.target.value)} placeholder="Label (optional)" style={{ ...fieldStyle, marginBottom: '10px' }} />
                   <button type="submit" style={smallButton}>Add query</button>
                 </form>
                 <div style={sharedStyles.card}>
@@ -885,7 +885,7 @@ const AdminPage = ({ user, setCurrentPage }) => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '14px', flexWrap: 'wrap' }}>
               <h3 style={{ fontSize: '18px', color: '#fff' }}>Users {users.data ? `(${users.data.total})` : ''}</h3>
               <form onSubmit={(e) => { e.preventDefault(); setSearchTerm(search); }} style={{ display: 'flex', gap: '8px' }}>
-                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search email, name, org" style={{ ...fieldStyle, padding: '8px 12px', fontSize: '13px', width: '220px' }} />
+                <input aria-label="Search email, name, org" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search email, name, org" style={{ ...fieldStyle, padding: '8px 12px', fontSize: '13px', width: '220px' }} />
                 <button type="submit" style={{ ...smallOutline, padding: '8px 12px' }}>Search</button>
               </form>
             </div>
@@ -893,8 +893,8 @@ const AdminPage = ({ user, setCurrentPage }) => {
               {((users.data && users.data.data) || []).map(u => (
                 <div key={u.id} style={{ display: 'grid', gridTemplateColumns: '1.6fr 110px 100px 60px', gap: '10px', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.05)', minWidth: '520px' }}>
                   <div><div style={{ fontSize: '14px', color: '#fff' }}>{u.email}</div><div style={{ fontSize: '12px', color: '#6b7370' }}>{[u.name, u.organization].filter(Boolean).join(' · ') || '—'} · joined {timeAgo(u.createdAt)}{u.lastLoginAt ? ` · active ${timeAgo(u.lastLoginAt)}` : ''} · {u.apiKeys} keys · {u.datasets} datasets</div></div>
-                  <select value={u.plan} onChange={(e) => setPlan(u.id, e.target.value)} style={{ ...fieldStyle, padding: '6px 8px', fontSize: '12px' }}>{['free', 'pro', 'enterprise'].map(p => <option key={p} value={p} style={{ background: '#1a1f1d' }}>{p}</option>)}</select>
-                  <select value={u.role} onChange={(e) => setRole(u.id, e.target.value)} disabled={u.id === user.id} style={{ ...fieldStyle, padding: '6px 8px', fontSize: '12px' }}>{['user', 'admin'].map(r => <option key={r} value={r} style={{ background: '#1a1f1d' }}>{r}</option>)}</select>
+                  <select aria-label="Plan" value={u.plan} onChange={(e) => setPlan(u.id, e.target.value)} style={{ ...fieldStyle, padding: '6px 8px', fontSize: '12px' }}>{['free', 'pro', 'enterprise'].map(p => <option key={p} value={p} style={{ background: '#1a1f1d' }}>{p}</option>)}</select>
+                  <select aria-label="Role" value={u.role} onChange={(e) => setRole(u.id, e.target.value)} disabled={u.id === user.id} style={{ ...fieldStyle, padding: '6px 8px', fontSize: '12px' }}>{['user', 'admin'].map(r => <option key={r} value={r} style={{ background: '#1a1f1d' }}>{r}</option>)}</select>
                   <span style={{ fontSize: '11px', color: u.planStatus === 'active' ? '#7dd3c0' : '#f0b775' }}>{u.planStatus}</span>
                 </div>
               ))}

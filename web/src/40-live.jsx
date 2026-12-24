@@ -34,7 +34,7 @@ const rowStyle = { ...sharedStyles.card, padding: '18px 22px', display: 'flex', 
 const NewsList = ({ items, compact }) => (
   <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? '10px' : '12px' }}>
     {items.map(n => (
-      <div key={n.id} onClick={() => goToEntity('news', n)} style={rowStyle} title="Open on Neuly">
+      <div key={n.id} {...pressable(() => goToEntity('news', n), 'link')} style={rowStyle} title="Open on Neuly">
         <div style={{ fontSize: '22px', lineHeight: 1 }}>{n.category === 'SEC Filing' ? '📑' : '📰'}</div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: compact ? '14px' : '15px', fontWeight: 600, color: '#fff', lineHeight: 1.4, marginBottom: '6px' }}>{n.title}</div>
@@ -69,7 +69,7 @@ const ChangeFeed = ({ events }) => (
     {events.map(e => {
       const meta = LIVE_ENTITY_META[e.entityType] || { icon: '•', label: e.entityType, color: '#a0a8a4' };
       return (
-        <div key={e.id} onClick={() => goToEntity(e.entityType, e)} style={{ ...sharedStyles.card, padding: '14px 18px', display: 'flex', gap: '14px', alignItems: 'center', cursor: entityPath(e.entityType, e) ? 'pointer' : 'default' }} title="Open on Neuly">
+        <div key={e.id} {...pressable(() => goToEntity(e.entityType, e), 'link')} style={{ ...sharedStyles.card, padding: '14px 18px', display: 'flex', gap: '14px', alignItems: 'center', cursor: entityPath(e.entityType, e) ? 'pointer' : 'default' }} title="Open on Neuly">
           <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: `${meta.color}1a`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', flexShrink: 0 }}>{meta.icon}</div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: '14px', color: '#e8ebe9', lineHeight: 1.45, overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.summary}</div>
@@ -127,8 +127,8 @@ const NewsTab = ({ category }) => {
   return (
     <div>
       <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', flexWrap: 'wrap' }}>
-        <input type="text" placeholder={category === 'SEC Filing' ? 'Filter filings by company…' : 'Filter headlines or companies…'} value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1, minWidth: '220px', padding: '12px 16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#fff', fontSize: '14px', outline: 'none' }} />
-        <select value={substance} onChange={(e) => setSubstance(e.target.value)} style={{ padding: '12px 16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px' }}>
+        <input aria-label={category === 'SEC Filing' ? 'Filter filings by company…' : 'Filter headlines or companies…'} type="text" placeholder={category === 'SEC Filing' ? 'Filter filings by company…' : 'Filter headlines or companies…'} value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1, minWidth: '220px', padding: '12px 16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#fff', fontSize: '14px', outline: 'none' }} />
+        <select aria-label="Substance" value={substance} onChange={(e) => setSubstance(e.target.value)} style={{ padding: '12px 16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px' }}>
           {['All', 'Psilocybin', 'MDMA', 'Ketamine', 'LSD', 'DMT', '5-MeO-DMT', 'Ibogaine', 'Ayahuasca', 'Mescaline', 'Kratom', 'Cannabis'].map(s => <option key={s} value={s}>{s === 'All' ? 'All substances' : s}</option>)}
         </select>
       </div>
@@ -192,13 +192,13 @@ const PolicyTab = () => {
   if (loading) return <EmptyState icon="⏳" title="Loading…" body="" />;
   return (
     <div>
-      <select value={jurisdiction} onChange={(e) => setJurisdiction(e.target.value)} style={{ padding: '12px 16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', marginBottom: '20px' }}>
+      <select aria-label="Jurisdiction" value={jurisdiction} onChange={(e) => setJurisdiction(e.target.value)} style={{ padding: '12px 16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#a0a8a4', fontSize: '14px', marginBottom: '20px' }}>
         {jurisdictions.map(j => <option key={j} value={j}>{j === 'All' ? `All jurisdictions (${bills.length})` : j}</option>)}
       </select>
       {shown.length === 0 ? <EmptyState icon="🏛️" title="No bills or rules yet" body="State bills (LegiScan) and federal DEA/FDA/HHS actions (Federal Register) are checked hourly." /> : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {shown.map(b => (
-            <div key={b.id} onClick={() => goToEntity('legislation', b)} style={rowStyle}>
+            <div key={b.id} {...pressable(() => goToEntity('legislation', b), 'link')} style={rowStyle}>
               <div style={{ fontSize: '22px' }}>🏛️</div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
@@ -226,7 +226,7 @@ const FundingTab = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
       {rounds.map(f => (
-        <div key={f.id} onClick={() => goToEntity('funding_events', f)} style={rowStyle}>
+        <div key={f.id} {...pressable(() => goToEntity('funding_events', f), 'link')} style={rowStyle}>
           <div style={{ fontSize: '22px' }}>💰</div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: '15px', fontWeight: 600, color: '#fff' }}>{f.companyName}</div>
@@ -250,7 +250,7 @@ const GrantsTab = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
       {grants.map(g => (
-        <div key={g.id} onClick={() => goToEntity('grants', g)} style={rowStyle}>
+        <div key={g.id} {...pressable(() => goToEntity('grants', g), 'link')} style={rowStyle}>
           <div style={{ fontSize: '22px' }}>🎯</div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: '15px', fontWeight: 600, color: '#fff', lineHeight: 1.4 }}>{g.title}</div>
@@ -271,7 +271,7 @@ const ReadoutsTab = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
       {readouts.map(r => (
-        <div key={r.trialId || r.nctId} onClick={() => goToEntity('clinical_trials', r)} style={rowStyle}>
+        <div key={r.trialId || r.nctId} {...pressable(() => goToEntity('clinical_trials', r), 'link')} style={rowStyle}>
           <div style={{ minWidth: '96px', textAlign: 'center' }}>
             <div style={{ fontFamily: '"Fraunces", serif', fontSize: '17px', fontWeight: 600, color: '#f0b775' }}>{r.expectedReadoutStart ? new Date(r.expectedReadoutStart).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '—'}</div>
             <div style={{ fontSize: '11px', color: '#6b7370' }}>{r.expectedReadoutEnd ? `to ${new Date(r.expectedReadoutEnd).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}` : ''}</div>
@@ -454,13 +454,15 @@ const Footer = ({ setCurrentPage }) => (
       <NeulyLogo height={18} />
       <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap', fontSize: '13px' }}>
         {[['pricing', 'Pricing'], ['partners', 'For clinics & study teams'], ['datasets', 'Datasets'], ['live', 'Industry Live'], ['account', 'Account']].map(([page, label]) => (
-          <span key={page} onClick={() => { setCurrentPage && setCurrentPage(page); window.scrollTo(0, 0); }} style={{ color: '#a0a8a4', cursor: 'pointer' }}>{label}</span>
+          <a key={page} {...pageLink(page, setCurrentPage)} style={{ color: '#a0a8a4', textDecoration: 'none' }}>{label}</a>
         ))}
         <a href="/docs" style={{ color: '#a0a8a4', textDecoration: 'none' }}>API Docs</a>
         <a href="/readouts-calendar" style={{ color: '#a0a8a4', textDecoration: 'none' }}>Readout Calendar</a>
-        <a href="/sitemap.xml" style={{ color: '#a0a8a4', textDecoration: 'none' }}>Sitemap</a>
+        <a href="/disclaimer" style={{ color: '#a0a8a4', textDecoration: 'none' }}>Medical Disclaimer</a>
+        <a href="/privacy" style={{ color: '#a0a8a4', textDecoration: 'none' }}>Privacy</a>
+        <a href="/terms" style={{ color: '#a0a8a4', textDecoration: 'none' }}>Terms</a>
       </div>
-      <p style={{ fontSize: '13px', color: '#4a524e' }}>© 2026 Neuly. All rights reserved.</p>
+      <p style={{ fontSize: '13px', color: '#7d8682' }}>© {new Date().getFullYear()} Neuly. For information only — not medical advice.</p>
     </div>
   </footer>
 );

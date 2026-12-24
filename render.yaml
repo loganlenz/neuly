@@ -10,13 +10,15 @@
 # crawl immediately, so real data replaces the seed within the first hour.
 #
 # Set these in the Render dashboard after creation (Environment → neuly-web):
-#   SITE_URL             https://your-domain.com (SEO pages, sitemap, Stripe redirects)
+#   SITE_URL             public URL (SEO pages, sitemap, email links, Stripe redirects).
+#                        Unset = https://neuly.com
 #   RECRUITING_WEBHOOK_URL  optional: receive new participant leads in your CRM / Zapier
 #   RESEND_API_KEY       email delivery for alerts + newsletter (resend.com)
 #   MAIL_FROM            e.g. "Neuly <alerts@your-domain.com>"
 #   STRIPE_SECRET_KEY    + STRIPE_PRICE_PRO, STRIPE_PRICE_ENTERPRISE, STRIPE_WEBHOOK_SECRET
 #   ADMIN_EMAILS         your email(s) — grants the admin console at /admin
-#   CORS_ORIGINS         https://your-domain.com (only if the frontend is hosted elsewhere)
+#   CORS_ORIGINS         extra sites whose pages may make signed-in API calls. Not needed
+#                        for neuly.com: Netlify proxies /api, so calls are same-origin
 # And for the scheduler (Environment → neuly-scheduler):
 #   LEGISCAN_API_KEY     state bill tracking (free key: legiscan.com/legiscan)
 #   NCBI_API_KEY         faster PubMed crawls

@@ -62,6 +62,11 @@ export function detectSubstances(text: string | undefined | null): Substance[] {
   return found;
 }
 
+/** Is the text about psychedelic medicine, even if it names no tracked substance? */
+export function isPsychedelicText(text: string): boolean {
+  return PSYCHEDELIC_CONTEXT.test(text);
+}
+
 /** Search terms used by crawlers that query APIs per-substance */
 export const SUBSTANCE_QUERY_TERMS = [
   'psilocybin',

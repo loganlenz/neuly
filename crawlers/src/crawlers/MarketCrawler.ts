@@ -99,7 +99,7 @@ export class MarketCrawler extends BaseCrawler<MarketQuote> {
       concurrency: 3,
       retries: 2,
       timeout: 15000,
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; NeulyResearch/1.0; +https://neuly.io)' }
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; NeulyResearch/1.0; +https://neuly.com)' }
     });
     this.companies = options.companies ?? [];
   }
@@ -161,7 +161,7 @@ export class MarketCrawler extends BaseCrawler<MarketQuote> {
     const byCik = new Map<number, SecTickerEntry>();
     try {
       const data = await this.request<Record<string, SecTickerEntry>>('https://www.sec.gov/files/company_tickers.json', {
-        headers: { 'User-Agent': 'Neuly Research contact@neuly.io' }
+        headers: { 'User-Agent': 'Neuly Research hello@neuly.com' }
       });
       for (const entry of Object.values(data)) {
         if (!byCik.has(entry.cik_str)) byCik.set(entry.cik_str, entry);

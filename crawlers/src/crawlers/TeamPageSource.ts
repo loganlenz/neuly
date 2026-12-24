@@ -55,7 +55,7 @@ export class TeamPageSource extends BaseCrawler<Person> {
       retries: 1,
       timeout: 20000,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; NeulyBot/1.0; +https://neuly.io; research@neuly.io)',
+        'User-Agent': 'Mozilla/5.0 (compatible; NeulyBot/1.0; +https://neuly.com; hello@neuly.com)',
         'Accept': 'text/html,application/xhtml+xml'
       }
     });

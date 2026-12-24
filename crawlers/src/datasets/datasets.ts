@@ -394,7 +394,7 @@ export function datasetsRouter(storage: StorageBackend): Router {
     }
     res.setHeader('Content-Disposition', `attachment; filename="neuly_${safeName}.json"`);
     res.json({
-      dataset: { ...toDataset(row), exportedAt: new Date().toISOString(), source: 'Neuly — https://neuly.io' },
+      dataset: { ...toDataset(row), exportedAt: new Date().toISOString(), source: 'Neuly — https://neuly.com' },
       queries: members.queries,
       total: resolved.total,
       data: resolved.rows

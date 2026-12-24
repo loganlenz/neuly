@@ -9,7 +9,8 @@ import {
   INDICATIONS
 } from '../models/types.js';
 import { logger } from '../utils/logger.js';
-import { detectSubstances as detectTrackedSubstances } from '../utils/substances.js';
+import { detectSubstances as detectTrackedSubstances, isPsychedelicText } from '../utils/substances.js';
+import { stripMarkup } from '../utils/text.js';
 
 interface PubMedSearchResult {
   esearchresult?: {
@@ -24,9 +25,9 @@ interface PubMedArticle {
   MedlineCitation?: {
     PMID?: { '#text'?: string; '@_Version'?: string } | string;
     Article?: {
-      ArticleTitle?: string;
+      ArticleTitle?: XmlText;
       Abstract?: {
-        AbstractText?: string | Array<{ '#text'?: string; '@_Label'?: string }>;
+        AbstractText?: string | Array<string | { '#text'?: string; '@_Label'?: string }>;
       };
       AuthorList?: {
         Author?: Array<{
@@ -56,7 +57,7 @@ interface PubMedArticle {
       };
       ELocationID?: Array<{ '#text'?: string; '@_EIdType'?: string }> | { '#text'?: string; '@_EIdType'?: string };
       PublicationTypeList?: {
-        PublicationType?: string[] | string;
+        PublicationType?: XmlText[] | XmlText;
       };
       ArticleDate?: {
         Year?: string;
@@ -71,7 +72,7 @@ interface PubMedArticle {
       }>;
     };
     KeywordList?: {
-      Keyword?: string[] | string;
+      Keyword?: XmlText[] | XmlText;
     };
     ChemicalList?: {
       Chemical?: Array<{
@@ -103,6 +104,29 @@ interface PubMedFetchResult {
   };
 }
 
+type XmlText = string | number | { '#text'?: string | number } | undefined | null;
+
+/**
+ * Plain text of an XML node. A node with attributes parses to an object
+ * ({ '#text': …, '@_UI': … }) rather than a string, and raw (stop) nodes
+ * still carry inline tags and entities.
+ */
+export function textOf(node: XmlText): string {
+  if (node === undefined || node === null) return '';
+  const raw = typeof node === 'object' ? node['#text'] : node;
+  if (raw === undefined || raw === null) return '';
+  return stripMarkup(String(raw));
+}
+
+/**
+ * PubMed's relevance search pads broad queries ("psychedelic safety adverse
+ * events") with papers on neither psychedelics nor any tracked substance.
+ */
+function isRelevant(paper: Partial<ResearchPaper>): boolean {
+  return (paper.substances?.length ?? 0) > 0
+    || isPsychedelicText([paper.title, paper.abstract, ...(paper.keywords ?? []), ...(paper.meshTerms ?? [])].join(' '));
+}
+
 /**
  * Crawler for PubMed - fetches psychedelic research papers
  * Uses NCBI E-utilities API
@@ -127,6 +151,14 @@ export class PubMedCrawler extends BaseCrawler<ResearchPaper> {
       ignoreAttributes: false,
       attributeNamePrefix: '@_',
       textNodeName: '#text',
+      // Keep every text node a string. By default the parser turns
+      // <PMID>33146667</PMID> into a number, and id generation (plus the
+      // string-typed volume/issue/pages fields) then rejects every article.
+      parseTagValue: false,
+      // Titles and abstracts contain inline markup (<i>, <sup>, …). Parsed as
+      // elements the words end up out of order, so keep them raw; textOf()
+      // strips the tags.
+      stopNodes: ['*.ArticleTitle', '*.AbstractText'],
       isArray: (name) => ['Author', 'ArticleId', 'MeshHeading', 'Chemical', 'ELocationID', 'PubMedPubDate', 'AbstractText', 'Keyword', 'AffiliationInfo', 'QualifierName'].includes(name)
     });
   }
@@ -193,12 +225,14 @@ export class PubMedCrawler extends BaseCrawler<ResearchPaper> {
             fetchParams.api_key = this.apiKey;
           }
 
-          const response = await this.client.get('/efetch.fcgi', {
+          // request() applies the NCBI rate limit and retries; calling the
+          // client directly loses the whole batch on one 429.
+          const xml = await this.request<string>('/efetch.fcgi', {
             params: fetchParams,
             responseType: 'text'
           });
 
-          const parsed = this.xmlParser.parse(response.data) as PubMedFetchResult;
+          const parsed = this.xmlParser.parse(xml) as PubMedFetchResult;
           const articles = parsed.PubmedArticleSet?.PubmedArticle;
 
           if (articles) {
@@ -207,6 +241,7 @@ export class PubMedCrawler extends BaseCrawler<ResearchPaper> {
             for (const article of articleArray) {
               try {
                 const transformed = this.transform(article);
+                if (!isRelevant(transformed)) continue;
                 const validated = this.validate(transformed);
                 if (validated) {
                   papers.push(validated);
@@ -255,6 +290,7 @@ export class PubMedCrawler extends BaseCrawler<ResearchPaper> {
     }
 
     const pmid = this.extractPMID(article);
+    if (!pmid) throw new Error('Invalid article data: missing PMID');
     const articleData = citation.Article;
 
     // Extract DOI
@@ -267,6 +303,7 @@ export class PubMedCrawler extends BaseCrawler<ResearchPaper> {
     const pubDate = this.extractPublicationDate(articleData);
 
     // Extract abstract
+    const title = textOf(articleData.ArticleTitle);
     const abstract = this.extractAbstract(articleData.Abstract?.AbstractText);
 
     // Extract keywords and MeSH terms
@@ -275,7 +312,7 @@ export class PubMedCrawler extends BaseCrawler<ResearchPaper> {
 
     // Detect substances
     const substances = this.detectSubstances([
-      articleData.ArticleTitle || '',
+      title,
       abstract || '',
       ...keywords,
       ...meshTerms
@@ -283,7 +320,7 @@ export class PubMedCrawler extends BaseCrawler<ResearchPaper> {
 
     // Detect indications
     const indications = this.detectIndications([
-      articleData.ArticleTitle || '',
+      title,
       abstract || '',
       ...keywords,
       ...meshTerms
@@ -291,13 +328,15 @@ export class PubMedCrawler extends BaseCrawler<ResearchPaper> {
 
     // Extract publication types
     const pubTypes = articleData.PublicationTypeList?.PublicationType;
-    const publicationType = Array.isArray(pubTypes) ? pubTypes : pubTypes ? [pubTypes] : undefined;
+    const publicationType = pubTypes
+      ? (Array.isArray(pubTypes) ? pubTypes : [pubTypes]).map(textOf).filter(Boolean)
+      : undefined;
 
     return {
       id: this.generateId('pm', pmid),
       pmid,
       doi,
-      title: cleanText(articleData.ArticleTitle) || '',
+      title,
       authors,
       journal: articleData.Journal?.Title,
       publicationDate: pubDate,
@@ -333,10 +372,7 @@ export class PubMedCrawler extends BaseCrawler<ResearchPaper> {
    * Extract PMID from article
    */
   private extractPMID(article: PubMedArticle): string {
-    const pmid = article.MedlineCitation?.PMID;
-    if (typeof pmid === 'string') return pmid;
-    if (pmid && typeof pmid === 'object') return pmid['#text'] || '';
-    return '';
+    return textOf(article.MedlineCitation?.PMID);
   }
 
   /**
@@ -468,15 +504,15 @@ export class PubMedCrawler extends BaseCrawler<ResearchPaper> {
     if (!abstractText) return undefined;
 
     if (typeof abstractText === 'string') {
-      return abstractText;
+      return textOf(abstractText);
     }
 
     // Structured abstract (with labels)
     if (Array.isArray(abstractText)) {
       return abstractText
         .map(section => {
-          const label = section['@_Label'];
-          const text = section['#text'] || '';
+          const label = typeof section === 'object' ? section['@_Label'] : undefined;
+          const text = textOf(section);
           return label ? `${label}: ${text}` : text;
         })
         .join(' ');
@@ -492,8 +528,7 @@ export class PubMedCrawler extends BaseCrawler<ResearchPaper> {
     keywords: NonNullable<PubMedCitation['KeywordList']>['Keyword']
   ): string[] {
     if (!keywords) return [];
-    if (typeof keywords === 'string') return [keywords];
-    return keywords.filter(Boolean);
+    return (Array.isArray(keywords) ? keywords : [keywords]).map(textOf).filter(Boolean);
   }
 
   /**

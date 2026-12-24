@@ -46,14 +46,16 @@ const COUNTRY_NAMES = new Set([
   'portugal', 'poland', 'czech republic', 'new zealand', 'singapore', 'south africa', 'jamaica'
 ]);
 
+/** Provenance label stored on every posting, e.g. "Greenhouse - COMPASS Pathways" */
+function sourceLabel(provider: AtsBoard['provider'], company: string): string {
+  return `${provider.charAt(0).toUpperCase()}${provider.slice(1)} - ${company}`;
+}
+
 export class JobCrawler extends BaseCrawler<JobPosting> {
-  // Boards that are always crawled, independent of discovery
+  // Boards that are always crawled, independent of discovery (which probes
+  // every tracked company, so boards that open later are picked up there)
   private static readonly SEED_BOARDS: AtsBoard[] = [
-    { provider: 'greenhouse', slug: 'compasspathways', company: 'COMPASS Pathways', url: 'https://boards-api.greenhouse.io/v1/boards/compasspathways/jobs', jobCount: 0, discoveredAt: '' },
-    { provider: 'greenhouse', slug: 'mindmed', company: 'MindMed', url: 'https://boards-api.greenhouse.io/v1/boards/mindmed/jobs', jobCount: 0, discoveredAt: '' },
-    { provider: 'greenhouse', slug: 'cybin', company: 'Cybin', url: 'https://boards-api.greenhouse.io/v1/boards/cybin/jobs', jobCount: 0, discoveredAt: '' },
-    { provider: 'greenhouse', slug: 'atai', company: 'Atai Life Sciences', url: 'https://boards-api.greenhouse.io/v1/boards/atai/jobs', jobCount: 0, discoveredAt: '' },
-    { provider: 'lever', slug: 'numinus', company: 'Numinus Wellness', url: 'https://api.lever.co/v0/postings/numinus', jobCount: 0, discoveredAt: '' }
+    { provider: 'greenhouse', slug: 'compasspathways', company: 'COMPASS Pathways', url: 'https://boards-api.greenhouse.io/v1/boards/compasspathways/jobs', jobCount: 0, discoveredAt: '' }
   ];
 
   private options: JobCrawlerOptions;
@@ -121,6 +123,7 @@ export class JobCrawler extends BaseCrawler<JobPosting> {
   async crawl(query?: string): Promise<CrawlResult<JobPosting>> {
     const jobs: JobPosting[] = [];
     const errors: string[] = [];
+    const answered = new Set<string>();
     const startTime = Date.now();
 
     const boards = await this.resolveBoards();
@@ -139,6 +142,7 @@ export class JobCrawler extends BaseCrawler<JobPosting> {
         logger.debug(`[JobCrawler] Crawling ${board.provider}/${board.slug}`);
         const sourceJobs = await this.crawlBoard(board);
         jobs.push(...sourceJobs);
+        answered.add(sourceLabel(board.provider, board.company));
         logger.info(`[JobCrawler] Found ${sourceJobs.length} jobs from ${board.provider}/${board.slug}`);
       } catch (error) {
         const errorMsg = `Failed to crawl ${board.provider}/${board.slug}: ${error instanceof Error ? error.message : 'Unknown error'}`;
@@ -153,6 +157,7 @@ export class JobCrawler extends BaseCrawler<JobPosting> {
     return {
       success: errors.length === 0,
       data: uniqueJobs,
+      coveredSources: answered,
       errors: errors.length > 0 ? errors : undefined,
       stats: {
         total: uniqueJobs.length + errors.length,
@@ -405,7 +410,7 @@ export class JobCrawler extends BaseCrawler<JobPosting> {
       description: description?.slice(0, 5000), // Limit description length
       postedDate: parseDate(job.updated_at),
       applicationUrl: job.absolute_url,
-      source: `Greenhouse - ${companyName}`,
+      source: sourceLabel('greenhouse', companyName),
       sourceUrl: job.absolute_url,
       crawledAt: this.getTimestamp()
     };
@@ -434,7 +439,7 @@ export class JobCrawler extends BaseCrawler<JobPosting> {
       description: cleanText(job.descriptionPlain)?.slice(0, 5000),
       postedDate: job.createdAt ? new Date(job.createdAt).toISOString().split('T')[0] : undefined,
       applicationUrl: job.applyUrl || job.hostedUrl,
-      source: `Lever - ${companyName}`,
+      source: sourceLabel('lever', companyName),
       sourceUrl: job.hostedUrl,
       crawledAt: this.getTimestamp()
     };

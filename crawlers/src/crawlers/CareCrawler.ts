@@ -79,7 +79,7 @@ export class CareCrawler extends BaseCrawler<CareProvider> {
       timeout: 30000,
       headers: {
         'Accept': 'application/json',
-        'User-Agent': 'Neuly Research Platform (research@neuly.io)'
+        'User-Agent': 'Neuly Research Platform (hello@neuly.com)'
       }
     });
     this.skipRemote = options.skipRemote ?? false;
@@ -182,10 +182,14 @@ export class CareCrawler extends BaseCrawler<CareProvider> {
     // Only service centers deliver care; manufacturers, labs and facilitators are skipped
     if (!licenseType || !/service\s*center/i.test(licenseType)) return null;
 
-    const name = pick('businessName', 'BusinessName', 'tradeName', 'dbaName', 'licenseeName', 'LicenseeName', 'name', 'Name');
+    const name = pick('licenseName', 'LicenseName', 'businessName', 'BusinessName', 'tradeName', 'dbaName', 'licenseeName', 'LicenseeName', 'name', 'Name');
     if (!name) return null;
     const licenseNumber = pick('licenseNumber', 'LicenseNumber', 'licenseId', 'LicenseId');
-    const website = normalizeUrl(pick('website', 'Website', 'webSite', 'url'));
+    // The directory carries a consent flag per contact field. Publish a
+    // contact detail only when the licensee agreed to it; otherwise the
+    // listing links to the state's own directory.
+    const consented = (field: string) => record[`directoryConsent${field}`] === true;
+    const website = normalizeUrl(pick('website', 'Website', 'webSite', 'url') ?? (consented('Website') ? pick('directoryWebsite') : undefined));
 
     return {
       id: this.generateId('care', `or-${licenseNumber || name}`),
@@ -200,8 +204,8 @@ export class CareCrawler extends BaseCrawler<CareProvider> {
         country: 'United States'
       },
       website,
-      phone: pick('phone', 'Phone', 'phoneNumber', 'PhoneNumber'),
-      email: pick('email', 'Email', 'emailAddress'),
+      phone: pick('phone', 'Phone', 'phoneNumber', 'PhoneNumber') ?? (consented('Phone') ? pick('directoryPhone') : undefined),
+      email: pick('email', 'Email', 'emailAddress') ?? (consented('Email') ? pick('directoryEmail') : undefined),
       licenseType: 'Oregon Psilocybin Service Center',
       licenseNumber,
       licenseStatus: pick('licenseStatus', 'LicenseStatus', 'status', 'Status') || 'Active',

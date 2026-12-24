@@ -7,6 +7,8 @@ import {
 import { deriveReadoutCalendar } from '../core/readouts.js';
 import type { AuthedRequest } from '../auth/auth.js';
 import { logger } from '../utils/logger.js';
+import { siteUrl } from '../utils/siteUrl.js';
+import { LEGAL_PAGES } from './legalPages.js';
 import { ageRangeLabel, classifyConditions, conditionGroup, CONDITION_GROUPS, parseCriteria } from '../recruiting/eligibility.js';
 import { isOpen, openSites } from '../recruiting/matching.js';
 import { US_STATES } from '../recruiting/geo.js';
@@ -24,10 +26,6 @@ import { US_STATES } from '../recruiting/geo.js';
  * truncated and outbound links routed to sign-up; signed-in users get the
  * full page and an interstitial before leaving Neuly.
  */
-
-export function siteUrl(): string {
-  return (process.env.SITE_URL ?? 'http://localhost:3001').replace(/\/$/, '');
-}
 
 export function slugify(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -63,6 +61,8 @@ export interface PageMeta {
   description: string;
   path: string;
   jsonLd?: object;
+  /** Keep the page out of search engines */
+  noindex?: boolean;
   /** Primary outbound source link, rendered through the interstitial */
   source?: { url: string; label: string };
   /** Entity for the view log + lead forms on the SPA side */
@@ -84,19 +84,27 @@ export function gatedList(ctx: PageContext, items: string[], total: number, labe
 }
 
 function sourceLink(ctx: PageContext, source: PageMeta['source']): string {
-  if (!source) return '';
+  if (!source || !/^https?:\/\//i.test(source.url)) return '';
   return ctx.signedIn
     ? `<p><a class="btn" data-external href="${escapeHtml(source.url)}" rel="noopener">${escapeHtml(source.label)} ↗</a></p>`
     : `<p class="gate">The original is available to Neuly members. <a class="btn" href="/?auth=signup&next=${encodeURIComponent(source.url)}">Create a free account</a> or <a href="/?auth=login">log in</a> to continue to ${escapeHtml(source.label)}.</p>`;
 }
 
+/**
+ * JSON for an inline <script>. Titles come from crawled third-party pages, so
+ * a "</script>" inside one must not be able to end the element.
+ */
+export function scriptJson(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+}
+
 export function layout(meta: PageMeta, body: string, ctx: PageContext): string {
   const canonical = `${siteUrl()}${meta.path}`;
   const jsonLd = meta.jsonLd
-    ? `<script type="application/ld+json">${JSON.stringify(meta.jsonLd)}</script>`
+    ? `<script type="application/ld+json">${scriptJson(meta.jsonLd)}</script>`
     : '';
   const entityScript = meta.entity
-    ? `<script>window.__neulyEntity=${JSON.stringify(meta.entity)};</script>`
+    ? `<script>window.__neulyEntity=${scriptJson(meta.entity)};</script>`
     : '';
 
   return `<!DOCTYPE html>
@@ -106,12 +114,17 @@ export function layout(meta: PageMeta, body: string, ctx: PageContext): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(meta.title)}</title>
 <meta name="description" content="${escapeHtml(meta.description)}">
-<link rel="canonical" href="${canonical}">
+${meta.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${canonical}">`}
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0a0f0d">
 <meta property="og:title" content="${escapeHtml(meta.title)}">
 <meta property="og:description" content="${escapeHtml(meta.description)}">
 <meta property="og:url" content="${canonical}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Neuly">
+<meta property="og:image" content="${siteUrl()}/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
 ${jsonLd}
 ${entityScript}
 <style>
@@ -159,7 +172,7 @@ ${entityScript}
 <main>
 ${body}
 </main>
-<footer>Data: ClinicalTrials.gov, PubMed, Europe PMC, preprint servers, OpenAlex, SEC EDGAR, Federal Register, LegiScan, NIH RePORTER, state regulators, company websites · Updated continuously by the Neuly platform · <a href="/docs">API</a></footer>
+<footer>Data: ClinicalTrials.gov, PubMed, Europe PMC, preprint servers, OpenAlex, SEC EDGAR, Federal Register, LegiScan, NIH RePORTER, state regulators, company websites · Updated continuously by the Neuly platform · Not medical advice · <a href="/disclaimer">Disclaimer</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/docs">API</a></footer>
 <div class="modal-bg" id="leave"><div class="modal"><h3>You're leaving Neuly</h3><p>This link goes to an external site Neuly does not control:</p><p id="leave-url"></p><div class="row"><a class="btn" id="leave-go" href="#" rel="noopener" target="_blank">Continue</a><button class="btn ghost" id="leave-stay">Stay on Neuly</button></div></div></div>
 <script>
 (function(){
@@ -181,8 +194,8 @@ ${body}
 
 export function notFound(res: Response, what: string, ctx: PageContext): void {
   res.status(404).send(layout(
-    { title: `Not found — Neuly`, description: `${what} not found`, path: '/404' },
-    `<h1>Not found</h1><p>We don't have a page for this ${what.toLowerCase()} yet. <a href="/">Back to Neuly</a></p>`,
+    { title: `Not found — Neuly`, description: `${what} not found`, path: '/404', noindex: true },
+    `<h1>Not found</h1><p>${what === 'Page' ? 'There is nothing at this address.' : `We don't have a page for this ${what.toLowerCase()} yet.`} <a href="/">Back to Neuly</a></p>`,
     ctx
   ));
 }
@@ -624,6 +637,14 @@ export function seoRouter(storage: StorageBackend): Router {
     res.send(layout({ title: 'Psychedelic Clinical Trial Readout Calendar — Neuly', description, path: '/readouts-calendar' }, body, ctx));
   }));
 
+  // ---------- disclaimer, privacy, terms ----------
+  for (const page of LEGAL_PAGES) {
+    router.get(page.path, (req: Request, res: Response) => {
+      const body = `<h1>${escapeHtml(page.heading)}</h1>\n<p class="lede">${escapeHtml(page.description)}</p>\n<p><small>Last updated ${page.updated}</small></p>\n${page.html}`;
+      res.send(layout({ title: `${page.heading} — Neuly`, description: page.description, path: page.path }, body, ctxOf(req)));
+    });
+  }
+
   // ---------- robots + sitemap ----------
   router.get('/robots.txt', (_req: Request, res: Response) => {
     res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /account\nDisallow: /admin\nDisallow: /partners\nSitemap: ${siteUrl()}/sitemap.xml\n`);
@@ -645,7 +666,7 @@ export function seoRouter(storage: StorageBackend): Router {
         storage.load<FundingEvent>('funding_events')
       ]);
 
-      const urls = new Set<string>(['/', '/pricing', '/readouts-calendar', '/docs', '/recruiting', '/find-a-trial']);
+      const urls = new Set<string>(['/', '/pricing', '/partners', '/readouts-calendar', '/docs', '/recruiting', '/find-a-trial', ...LEGAL_PAGES.map(p => p.path)]);
       for (const g of CONDITION_GROUPS) urls.add(`/recruiting/conditions/${g.slug}`);
       for (const s of SUBSTANCES) if (s !== 'Other') urls.add(`/recruiting/substances/${slugify(s)}`);
       for (const s of US_STATES) urls.add(`/recruiting/states/${slugify(s[1])}`);
@@ -670,6 +691,8 @@ export function seoRouter(storage: StorageBackend): Router {
         '</urlset>'
       ].join('\n');
 
+      // The same for every visitor, and expensive to rebuild for each crawler
+      res.setHeader('Cache-Control', 'public, max-age=3600');
       res.type('application/xml').send(xml);
     } catch (error) {
       logger.error(`[seo] sitemap failed: ${error}`);
