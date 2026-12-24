@@ -167,6 +167,14 @@ export class PostgresStorage implements StorageBackend {
     };
   }
 
+  /** Latest successful write per table (every save/upsert records a run) */
+  async getVersions(): Promise<Partial<Record<DataType, string>>> {
+    const result = await this.pool.query(
+      `SELECT data_type, max(id)::text AS version FROM crawl_runs WHERE error IS NULL GROUP BY data_type`
+    );
+    return Object.fromEntries(result.rows.map(row => [row.data_type, row.version]));
+  }
+
   private async recordRun(type: DataType, count: number, durationMs = 0): Promise<void> {
     await this.pool.query(
       'INSERT INTO crawl_runs (data_type, item_count, duration_ms) VALUES ($1, $2, $3)',

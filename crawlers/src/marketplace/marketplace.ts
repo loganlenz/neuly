@@ -6,6 +6,7 @@ import { StorageBackend } from '../utils/storageBackend.js';
 import { CareProvider, ClinicalTrial, Company } from '../models/types.js';
 import { Mailer } from '../notify/mailer.js';
 import { rateLimit, clientIp } from '../web/rateLimit.js';
+import { siteUrl } from '../utils/siteUrl.js';
 import { stripeConfigured, stripePost } from '../billing/stripe.js';
 import { logger } from '../utils/logger.js';
 import { recruitingWebhook } from '../notify/webhook.js';
@@ -47,10 +48,6 @@ const requireDb = (_req: Request, res: Response, next: NextFunction) => {
   }
   next();
 };
-
-function siteUrl(): string {
-  return (process.env.SITE_URL ?? 'http://localhost:3001').replace(/\/$/, '');
-}
 
 function escapeHtml(text: string): string {
   return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -393,7 +390,7 @@ export function partnersRouter(storage: StorageBackend): Router {
     if (existing && ['paid', 'comped'].includes(existing.status)) return res.json({ ok: true, alreadyUnlocked: true });
 
     if (!stripeConfigured()) {
-      return res.status(503).json({ error: 'Online payment is not configured yet — email sales@neuly.io and we will unlock the lead for you' });
+      return res.status(503).json({ error: 'Online payment is not configured yet — email hello@neuly.com and we will unlock the lead for you' });
     }
     const amount = claim.lead_price_cents ?? defaultLeadPriceCents(claim.entity_type);
     const purchaseId = existing?.id ?? `lp_${randomUUID()}`;

@@ -1,3 +1,4 @@
+import { siteUrl } from '../utils/siteUrl.js';
 import { Router, Request, Response, NextFunction } from 'express';
 import axios from 'axios';
 import { createHmac, timingSafeEqual } from 'crypto';
@@ -134,7 +135,7 @@ export function billingRouter(): Router {
     try {
       const existing = await getAppDb().query('SELECT stripe_customer_id FROM users WHERE id = $1', [req.user!.id]);
       const customerId: string | null = existing.rows[0]?.stripe_customer_id ?? null;
-      const site = process.env.SITE_URL ?? 'http://localhost:3001';
+      const site = siteUrl();
       const form: Record<string, string> = {
         mode: 'subscription',
         'line_items[0][price]': price,
@@ -170,7 +171,7 @@ export function billingRouter(): Router {
 
       const session = await stripePost('/billing_portal/sessions', {
         customer: customerId,
-        return_url: `${process.env.SITE_URL ?? 'http://localhost:3001'}/account`
+        return_url: `${siteUrl()}/account`
       });
       res.json({ url: session.url });
     } catch (error) {

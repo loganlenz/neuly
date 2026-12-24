@@ -33,6 +33,27 @@ interface CrawlerRun {
   error?: string;
 }
 
+/** Items whose source has not been seen for this long are gone with it */
+const ABANDONED_AFTER_DAYS = 14;
+
+/**
+ * Which stored items a full-snapshot crawl may declare removed. A board that
+ * failed mid-crawl must not read as "all its jobs removed", and one dead
+ * board must not keep every other board's filled jobs listed forever: with
+ * per-source coverage, an absence counts only where the source answered, or
+ * where the item has gone unseen for two weeks.
+ */
+export function removalScope(result: CrawlResult<CrawledData>, now = Date.now()): boolean | ((item: CrawledData) => boolean) {
+  const covered = result.coveredSources;
+  if (!covered) return result.success;
+  return item => {
+    const { source, crawledAt } = item as { source?: string; crawledAt?: string };
+    if (source && covered.has(source)) return true;
+    const seen = Date.parse(crawledAt ?? '');
+    return Number.isFinite(seen) && now - seen > ABANDONED_AFTER_DAYS * 86_400_000;
+  };
+}
+
 interface CrawlerSpec {
   type: DataType;
   /** Whether a crawl result is a complete snapshot (enables removal detection) */
@@ -275,9 +296,7 @@ export class CrawlerOrchestrator {
 
     const previous = await this.storage.load(spec.type);
     const events = this.diffEngine.diff(spec.type, previous, data, {
-      // Only trust absences as removals when every source succeeded;
-      // a failed board mid-crawl must not read as "all its jobs removed".
-      detectRemovals: spec.fullSnapshot && result.success
+      detectRemovals: spec.fullSnapshot && removalScope(result)
     });
 
     if (events.length > 0) {

@@ -45,7 +45,7 @@ const TrialCardView = ({ trial, match, spotlight, onOpen, compact }) => {
     ? `${match.nearestSite.distanceMiles} mi · ${[match.nearestSite.city, match.nearestSite.state].filter(Boolean).join(', ')}`
     : places.length > 0 ? `${places.slice(0, 2).join(' · ')}${trial.openSiteCount > 2 ? ` +${trial.openSiteCount - 2} more` : ''}` : 'Location to be announced';
   return (
-    <div onClick={() => onOpen(trial)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') onOpen(trial); }}
+    <div {...pressable(() => onOpen(trial))}
       style={{ ...sharedStyles.card, padding: compact ? '20px' : '24px', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '12px', minWidth: 0 }}>
       <TrialChips trial={trial} extra={spotlight && (spotlight.sponsored || spotlight.featured) ? <Chip color="#d4a5c9">{spotlight.sponsored ? 'Sponsored' : 'Featured'}</Chip> : null} />
       <h3 style={{ fontSize: compact ? '15px' : '17px', fontWeight: 600, color: '#fff', lineHeight: 1.4 }}>{(spotlight && spotlight.headline) || trial.title}</h3>
@@ -97,11 +97,7 @@ const TrialDetailModal = ({ nctId, origin, prescreen, onClose }) => {
     api.get(`/recruiting/trials/${encodeURIComponent(nctId)}${qs(origin || {})}`).then(d => { if (!cancelled) { if (d) setTrial(d); else setFailed(true); } });
     return () => { cancelled = true; };
   }, [nctId, user && user.id]);
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  const dialog = useDialog(onClose, 'Study details');
 
   const sites = trial ? trial.sites : [];
   const openSiteList = sites.filter(s => s.open);
@@ -112,7 +108,7 @@ const TrialDetailModal = ({ nctId, origin, prescreen, onClose }) => {
 
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', zIndex: 2000, padding: '4vh 16px', overflowY: 'auto' }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #1a1f1d 0%, #141918 100%)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '24px', padding: '30px', width: '780px', maxWidth: '100%', animation: 'slideUp 0.25s' }}>
+      <div {...dialog} style={{ background: 'linear-gradient(180deg, #1a1f1d 0%, #141918 100%)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '24px', padding: '30px', width: '780px', maxWidth: '100%', animation: 'slideUp 0.25s' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', alignItems: 'flex-start' }}>
           <div style={{ fontSize: '12px', color: '#7dd3c0', fontWeight: 700, letterSpacing: '0.5px' }}>{nctId} · CLINICALTRIALS.GOV</div>
           <button onClick={onClose} aria-label="Close" style={{ background: 'transparent', border: 'none', color: '#6b7370', fontSize: '26px', cursor: 'pointer', lineHeight: 1 }}>×</button>
@@ -394,44 +390,44 @@ const TrialFinderPage = ({ user, openAuth, setCurrentPage }) => {
           {/* ---- The questions ---- */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', position: isMobile ? 'static' : 'sticky', top: '96px' }}>
             <form onSubmit={(e) => { e.preventDefault(); search(); }} style={panel}>
-              <label style={labelStyle}>WHAT ARE YOU LOOKING FOR HELP WITH?</label>
+              <div style={labelStyle}>WHAT ARE YOU LOOKING FOR HELP WITH?</div>
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '10px' }}>
                 {shownConditions.slice(0, 14).map(c => {
                   const on = form.conditions.includes(c.slug);
-                  return <button type="button" key={c.slug} onClick={() => toggleCondition(c.slug)} style={{ padding: '7px 12px', fontSize: '13px', borderRadius: '999px', cursor: 'pointer', background: on ? 'rgba(125,211,192,0.16)' : 'rgba(255,255,255,0.04)', border: `1px solid ${on ? 'rgba(125,211,192,0.5)' : 'rgba(255,255,255,0.1)'}`, color: on ? '#7dd3c0' : '#c8cecb' }}>{c.label}</button>;
+                  return <button type="button" key={c.slug} aria-pressed={on} onClick={() => toggleCondition(c.slug)} style={{ padding: '7px 12px', fontSize: '13px', borderRadius: '999px', cursor: 'pointer', background: on ? 'rgba(125,211,192,0.16)' : 'rgba(255,255,255,0.04)', border: `1px solid ${on ? 'rgba(125,211,192,0.5)' : 'rgba(255,255,255,0.1)'}`, color: on ? '#7dd3c0' : '#c8cecb' }}>{c.label}</button>;
                 })}
               </div>
-              <input value={form.customCondition} onChange={(e) => set('customCondition', e.target.value)} placeholder="Something else (e.g. cluster headache)" style={{ ...fieldStyle, marginBottom: '10px' }} />
+              <input aria-label="Something else (e.g. cluster headache)" value={form.customCondition} onChange={(e) => set('customCondition', e.target.value)} placeholder="Something else (e.g. cluster headache)" style={{ ...fieldStyle, marginBottom: '10px' }} />
               <label style={{ display: 'flex', gap: '10px', alignItems: 'center', fontSize: '13px', color: '#a0a8a4', cursor: 'pointer', marginBottom: '18px' }}>
                 <input type="checkbox" checked={form.healthy} onChange={(e) => set('healthy', e.target.checked)} /> I am a healthy volunteer (no diagnosis)
               </label>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '18px' }}>
-                <div><label style={labelStyle}>AGE</label><input type="number" min="0" max="120" value={form.age} onChange={(e) => set('age', e.target.value)} placeholder="e.g. 34" style={fieldStyle} /></div>
-                <div><label style={labelStyle}>SEX</label>
-                  <select value={form.sex} onChange={(e) => set('sex', e.target.value)} style={fieldStyle}>
+                <div><label htmlFor="finder-age" style={labelStyle}>AGE</label><input id="finder-age" type="number" min="0" max="120" value={form.age} onChange={(e) => set('age', e.target.value)} placeholder="e.g. 34" style={fieldStyle} /></div>
+                <div><label htmlFor="finder-sex" style={labelStyle}>SEX</label>
+                  <select id="finder-sex" value={form.sex} onChange={(e) => set('sex', e.target.value)} style={fieldStyle}>
                     {[['', 'Prefer not to say'], ['female', 'Female'], ['male', 'Male'], ['other', 'Other']].map(([v, l]) => <option key={v} value={v} style={{ background: '#1a1f1d' }}>{l}</option>)}
                   </select>
                 </div>
               </div>
 
-              <label style={labelStyle}>WHERE ARE YOU?</label>
+              <div style={labelStyle}>WHERE ARE YOU?</div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
-                <input value={form.zip} onChange={(e) => { setCoords(null); setForm(prev => ({ ...prev, zip: e.target.value.replace(/[^\d]/g, '').slice(0, 5), state: '' })); }} inputMode="numeric" placeholder="US ZIP code" style={fieldStyle} />
-                <select value={form.state} onChange={(e) => { setCoords(null); setForm(prev => ({ ...prev, state: e.target.value, zip: '' })); }} style={fieldStyle}>
+                <input aria-label="US ZIP code" value={form.zip} onChange={(e) => { setCoords(null); setForm(prev => ({ ...prev, zip: e.target.value.replace(/[^\d]/g, '').slice(0, 5), state: '' })); }} inputMode="numeric" placeholder="US ZIP code" style={fieldStyle} />
+                <select aria-label="State" value={form.state} onChange={(e) => { setCoords(null); setForm(prev => ({ ...prev, state: e.target.value, zip: '' })); }} style={fieldStyle}>
                   <option value="" style={{ background: '#1a1f1d' }}>or a state</option>
                   {((overview && overview.states) || []).map(s => <option key={s.abbr} value={s.name} style={{ background: '#1a1f1d' }}>{s.name}</option>)}
                 </select>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '18px' }}>
                 <button type="button" onClick={useMyLocation} disabled={locating} style={{ ...smallOutline, padding: '11px 12px', color: coords ? '#0a0f0d' : '#7dd3c0', background: coords ? '#7dd3c0' : 'transparent' }}>{locating ? 'Locating…' : coords ? '✓ Using my location' : '📍 Use my location'}</button>
-                <select value={form.radius} onChange={(e) => set('radius', Number(e.target.value))} disabled={!coords && !form.zip} style={{ ...fieldStyle, opacity: !coords && !form.zip ? 0.5 : 1 }}>
+                <select aria-label="Distance" value={form.radius} onChange={(e) => set('radius', Number(e.target.value))} disabled={!coords && !form.zip} style={{ ...fieldStyle, opacity: !coords && !form.zip ? 0.5 : 1 }}>
                   {RADIUS_OPTIONS.map(([v, l]) => <option key={v} value={v} style={{ background: '#1a1f1d' }}>Within {l.toLowerCase()}</option>)}
                 </select>
               </div>
 
-              <label style={labelStyle}>A PARTICULAR MEDICINE? (OPTIONAL)</label>
-              <select value={form.substance} onChange={(e) => set('substance', e.target.value)} style={{ ...fieldStyle, marginBottom: '18px' }}>
+              <label htmlFor="finder-medicine" style={labelStyle}>A PARTICULAR MEDICINE? (OPTIONAL)</label>
+              <select id="finder-medicine" value={form.substance} onChange={(e) => set('substance', e.target.value)} style={{ ...fieldStyle, marginBottom: '18px' }}>
                 <option value="" style={{ background: '#1a1f1d' }}>Any</option>
                 {FINDER_SUBSTANCES.map(s => <option key={s} value={s} style={{ background: '#1a1f1d' }}>{s}</option>)}
               </select>
@@ -449,7 +445,7 @@ const TrialFinderPage = ({ user, openAuth, setCurrentPage }) => {
                 <input type="checkbox" checked={profileOpts.share} onChange={(e) => setProfileOpts({ ...profileOpts, share: e.target.checked })} style={{ marginTop: '3px' }} /><span>Neuly's recruiting team may contact me about studies I appear to match (optional)</span>
               </label>
               <label style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', fontSize: '13px', color: '#a0a8a4', lineHeight: 1.5, cursor: 'pointer', marginBottom: '14px' }}>
-                <input type="checkbox" checked={profileOpts.consent} onChange={(e) => setProfileOpts({ ...profileOpts, consent: e.target.checked })} style={{ marginTop: '3px' }} /><span>I agree that Neuly may store these answers (age, sex, conditions of interest and approximate location) to match me to studies. I can delete them at any time.</span>
+                <input type="checkbox" checked={profileOpts.consent} onChange={(e) => setProfileOpts({ ...profileOpts, consent: e.target.checked })} style={{ marginTop: '3px' }} /><span>I agree that Neuly may store these answers (age, sex, conditions of interest and approximate location) to match me to studies. I can delete them at any time. <a href="/privacy" target="_blank" style={{ color: '#7dd3c0' }}>Privacy policy</a></span>
               </label>
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 <button onClick={saveProfile} disabled={savingProfile} style={{ ...sharedStyles.button, padding: '12px 22px', fontSize: '14px', opacity: savingProfile ? 0.6 : 1 }}>{!user ? 'Create a free account to save' : profile ? 'Update my profile' : 'Save my profile'}</button>

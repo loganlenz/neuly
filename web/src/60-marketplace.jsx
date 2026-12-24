@@ -17,12 +17,13 @@ const ExternalLinkModal = () => {
     document.addEventListener('click', onClick, true);
     return () => { window.removeEventListener('neuly:external', onOpen); document.removeEventListener('click', onClick, true); };
   }, []);
+  const dialog = useDialog(() => setUrl(null), 'Leaving Neuly', Boolean(url));
   if (!url) return null;
   let host = url;
   try { host = new URL(url).host.replace(/^www\./, ''); } catch (e) { /* keep */ }
   return (
     <div onClick={() => setUrl(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.78)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 350, padding: '20px' }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #1a1f1d 0%, #141918 100%)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '20px', padding: '28px', width: '460px', maxWidth: '100%', animation: 'slideUp 0.2s' }}>
+      <div {...dialog} style={{ background: 'linear-gradient(180deg, #1a1f1d 0%, #141918 100%)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '20px', padding: '28px', width: '460px', maxWidth: '100%', animation: 'slideUp 0.2s' }}>
         <div style={{ fontSize: '12px', color: '#f0b775', fontWeight: 700, letterSpacing: '0.5px', marginBottom: '8px' }}>LEAVING NEULY</div>
         <h3 style={{ fontFamily: '"Fraunces", serif', fontSize: '24px', color: '#fff', marginBottom: '8px' }}>You're about to visit {host}</h3>
         <p style={{ fontSize: '14px', color: '#a0a8a4', lineHeight: 1.6, marginBottom: '6px' }}>This link leaves Neuly.com for an external site we don't control. Neuly does not endorse, verify or take responsibility for its content.</p>
@@ -57,6 +58,7 @@ const trackView = (entityType, entityId, entityTitle) => {
 // ---- Lead capture: "Request information" (care) / "I'm interested" (study)
 const LeadModal = ({ kind, entityType, entityId, entityTitle, onClose, user, prescreen }) => {
   const isStudy = kind === 'study_interest';
+  const dialog = useDialog(onClose, isStudy ? 'Tell the study team you are interested' : `Connect with ${entityTitle}`);
   const [form, setForm] = useState({ name: (user && user.name) || '', email: (user && user.email) || '', phone: '', location: '', condition: (prescreen && Array.isArray(prescreen.conditions) ? prescreen.conditions.join(', ').replace(/-/g, ' ') : ''), interest: '', ageRange: '', preferredContact: 'email', message: '', availability: '' });
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -79,14 +81,14 @@ const LeadModal = ({ kind, entityType, entityId, entityTitle, onClose, user, pre
   };
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 320, padding: '20px', overflowY: 'auto' }}>
-      <form onClick={(e) => e.stopPropagation()} onSubmit={submit} style={{ background: 'linear-gradient(180deg, #1a1f1d 0%, #141918 100%)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '24px', padding: '30px', width: '520px', maxWidth: '100%', animation: 'slideUp 0.25s', maxHeight: '92vh', overflowY: 'auto' }}>
+      <form {...dialog} onSubmit={submit} style={{ background: 'linear-gradient(180deg, #1a1f1d 0%, #141918 100%)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '24px', padding: '30px', width: '520px', maxWidth: '100%', animation: 'slideUp 0.25s', maxHeight: '92vh', overflowY: 'auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
           <div>
             <div style={{ fontSize: '12px', color: '#7dd3c0', fontWeight: 700, letterSpacing: '0.5px' }}>{isStudy ? 'STUDY PARTICIPATION' : 'REQUEST INFORMATION'}</div>
             <h2 style={{ fontFamily: '"Fraunces", serif', fontSize: '24px', color: '#fff', margin: '6px 0 4px' }}>{isStudy ? 'Tell the study team you are interested' : `Connect with ${entityTitle}`}</h2>
             <p style={{ fontSize: '13px', color: '#6b7370' }}>{isStudy ? `${entityTitle}` : 'We pass your request to the provider, who will contact you directly.'}</p>
           </div>
-          <button type="button" onClick={onClose} style={{ background: 'transparent', border: 'none', color: '#6b7370', fontSize: '24px', cursor: 'pointer', lineHeight: 1 }}>×</button>
+          <button type="button" onClick={onClose} aria-label="Close" style={{ background: 'transparent', border: 'none', color: '#6b7370', fontSize: '24px', cursor: 'pointer', lineHeight: 1 }}>×</button>
         </div>
         {done ? (
           <div style={{ marginTop: '20px' }}>
@@ -96,25 +98,25 @@ const LeadModal = ({ kind, entityType, entityId, entityTitle, onClose, user, pre
         ) : (
           <div style={{ marginTop: '18px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-              <input required value={form.name} onChange={set('name')} placeholder="Full name" style={fieldStyle} />
-              <input required type="email" value={form.email} onChange={set('email')} placeholder="Email" style={fieldStyle} />
-              <input value={form.phone} onChange={set('phone')} placeholder="Phone (optional)" style={fieldStyle} />
-              <input value={form.location} onChange={set('location')} placeholder="City, state / country" style={fieldStyle} />
+              <input aria-label="Full name" required value={form.name} onChange={set('name')} placeholder="Full name" style={fieldStyle} />
+              <input aria-label="Email" required type="email" value={form.email} onChange={set('email')} placeholder="Email" style={fieldStyle} />
+              <input aria-label="Phone (optional)" value={form.phone} onChange={set('phone')} placeholder="Phone (optional)" style={fieldStyle} />
+              <input aria-label="City, state / country" value={form.location} onChange={set('location')} placeholder="City, state / country" style={fieldStyle} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-              <input value={form.condition} onChange={set('condition')} placeholder={isStudy ? 'Diagnosis / condition' : 'What are you seeking help with?'} style={fieldStyle} />
+              <input aria-label={isStudy ? 'Diagnosis / condition' : 'What are you seeking help with?'} value={form.condition} onChange={set('condition')} placeholder={isStudy ? 'Diagnosis / condition' : 'What are you seeking help with?'} style={fieldStyle} />
               {isStudy
-                ? <select value={form.ageRange} onChange={set('ageRange')} style={fieldStyle}><option value="">Age range</option>{['18–24', '25–34', '35–44', '45–54', '55–64', '65+'].map(a => <option key={a} value={a} style={{ background: '#1a1f1d' }}>{a}</option>)}</select>
-                : <select value={form.interest} onChange={set('interest')} style={fieldStyle}><option value="">I'm interested in…</option>{['Treatment', 'A consultation', 'Pricing & insurance', 'A retreat / program', 'Referring a patient', 'Other'].map(a => <option key={a} value={a} style={{ background: '#1a1f1d' }}>{a}</option>)}</select>}
+                ? <select aria-label="Age range" value={form.ageRange} onChange={set('ageRange')} style={fieldStyle}><option value="">Age range</option>{['18–24', '25–34', '35–44', '45–54', '55–64', '65+'].map(a => <option key={a} value={a} style={{ background: '#1a1f1d' }}>{a}</option>)}</select>
+                : <select aria-label="I'm interested in" value={form.interest} onChange={set('interest')} style={fieldStyle}><option value="">I'm interested in…</option>{['Treatment', 'A consultation', 'Pricing & insurance', 'A retreat / program', 'Referring a patient', 'Other'].map(a => <option key={a} value={a} style={{ background: '#1a1f1d' }}>{a}</option>)}</select>}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-              <select value={form.preferredContact} onChange={set('preferredContact')} style={fieldStyle}>{[['email', 'Contact me by email'], ['phone', 'Contact me by phone'], ['either', 'Either is fine']].map(([v, l]) => <option key={v} value={v} style={{ background: '#1a1f1d' }}>{l}</option>)}</select>
-              <input value={form.availability} onChange={set('availability')} placeholder={isStudy ? 'When could you start?' : 'Best time to reach you'} style={fieldStyle} />
+              <select aria-label="Preferred contact" value={form.preferredContact} onChange={set('preferredContact')} style={fieldStyle}>{[['email', 'Contact me by email'], ['phone', 'Contact me by phone'], ['either', 'Either is fine']].map(([v, l]) => <option key={v} value={v} style={{ background: '#1a1f1d' }}>{l}</option>)}</select>
+              <input aria-label={isStudy ? 'When could you start?' : 'Best time to reach you'} value={form.availability} onChange={set('availability')} placeholder={isStudy ? 'When could you start?' : 'Best time to reach you'} style={fieldStyle} />
             </div>
-            <textarea value={form.message} onChange={set('message')} rows={3} placeholder={isStudy ? 'Anything the study team should know (previous treatments, travel, questions)' : 'Tell them a little about what you are looking for'} style={{ ...fieldStyle, resize: 'vertical', fontFamily: '"DM Sans", sans-serif' }} />
+            <textarea aria-label={isStudy ? 'Anything the study team should know (previous treatments, travel, questions)' : 'Tell them a little about what you are looking for'} value={form.message} onChange={set('message')} rows={3} placeholder={isStudy ? 'Anything the study team should know (previous treatments, travel, questions)' : 'Tell them a little about what you are looking for'} style={{ ...fieldStyle, resize: 'vertical', fontFamily: '"DM Sans", sans-serif' }} />
             <label style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', fontSize: '13px', color: '#a0a8a4', lineHeight: 1.5, cursor: 'pointer' }}>
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ marginTop: '3px' }} />
-              <span>I agree that Neuly may share these details with {isStudy ? 'the study team / sponsor' : 'this provider'} so they can contact me. Neuly is not a medical provider and this is not medical advice.</span>
+              <span>I agree that Neuly may share these details with {isStudy ? 'the study team / sponsor' : 'this provider'} so they can contact me. Neuly is not a medical provider and this is not medical advice. <a href="/privacy" target="_blank" style={{ color: '#7dd3c0' }}>Privacy policy</a></span>
             </label>
             {error && <div style={{ padding: '12px 16px', fontSize: '13px', color: '#e57373', background: 'rgba(229,115,115,0.1)', border: '1px solid rgba(229,115,115,0.3)', borderRadius: '10px' }}>{error}</div>}
             <button type="submit" disabled={busy} style={{ ...sharedStyles.button, width: '100%', padding: '14px', opacity: busy ? 0.6 : 1 }}>{busy ? 'Sending…' : isStudy ? "I'm interested — contact me" : 'Send my request'}</button>
@@ -173,9 +175,9 @@ const CarePageLive = ({ user }) => {
           {[{ label: 'Providers', value: providers.length, icon: '🏥' }, { label: 'Regulator-verified', value: providers.filter(p => p.verified).length, icon: '✅' }, { label: 'Countries', value: countries.length - 1, icon: '🌍' }, { label: 'Care types', value: types.length - 1, icon: '🧭' }].map((stat, i) => (<div key={i} style={{ ...sharedStyles.card, textAlign: 'center', padding: '18px' }}><span style={{ fontSize: '22px' }}>{stat.icon}</span><div style={{ fontSize: '26px', fontWeight: 700, color: '#fff', margin: '6px 0 2px' }}>{stat.value}</div><div style={{ fontSize: '11px', color: '#6b7370', textTransform: 'uppercase', letterSpacing: '1px' }}>{stat.label}</div></div>))}
         </div>
         <div style={{ display: 'flex', gap: '10px', marginBottom: '24px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, city or service…" style={{ ...fieldStyle, flex: 1, minWidth: '220px' }} />
-          <select value={selectedType} onChange={(e) => setSelectedType(e.target.value)} style={{ ...fieldStyle, width: 'auto' }}>{types.map(t => <option key={t} value={t} style={{ background: '#1a1f1d' }}>{t === 'All' ? 'All types' : t}</option>)}</select>
-          <select value={selectedCountry} onChange={(e) => setSelectedCountry(e.target.value)} style={{ ...fieldStyle, width: 'auto' }}>{countries.map(c => <option key={c} value={c} style={{ background: '#1a1f1d' }}>{c === 'All' ? 'All countries' : c}</option>)}</select>
+          <input aria-label="Search by name, city or service…" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, city or service…" style={{ ...fieldStyle, flex: 1, minWidth: '220px' }} />
+          <select aria-label="Type" value={selectedType} onChange={(e) => setSelectedType(e.target.value)} style={{ ...fieldStyle, width: 'auto' }}>{types.map(t => <option key={t} value={t} style={{ background: '#1a1f1d' }}>{t === 'All' ? 'All types' : t}</option>)}</select>
+          <select aria-label="Country" value={selectedCountry} onChange={(e) => setSelectedCountry(e.target.value)} style={{ ...fieldStyle, width: 'auto' }}>{countries.map(c => <option key={c} value={c} style={{ background: '#1a1f1d' }}>{c === 'All' ? 'All countries' : c}</option>)}</select>
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#a0a8a4', cursor: 'pointer' }}><input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} /> Verified only</label>
           <span style={{ fontSize: '13px', color: '#6b7370', marginLeft: 'auto' }}>{filtered.length} providers</span>
         </div>
@@ -297,23 +299,23 @@ const PartnersPage = ({ user, openAuth, setCurrentPage }) => {
           <form onSubmit={submitClaim} style={sharedStyles.card}>
             <h3 style={{ fontSize: '18px', color: '#fff', marginBottom: '6px' }}>Claim a listing</h3>
             <p style={{ fontSize: '13px', color: '#6b7370', marginBottom: '14px' }}>Care providers, clinical studies (by NCT id, title or sponsor) and companies.</p>
-            <input value={query} onChange={(e) => { setQuery(e.target.value); setPicked(null); }} placeholder="Search your clinic, study or company…" style={{ ...fieldStyle, marginBottom: '8px' }} />
+            <input aria-label="Search your clinic, study or company…" value={query} onChange={(e) => { setQuery(e.target.value); setPicked(null); }} placeholder="Search your clinic, study or company…" style={{ ...fieldStyle, marginBottom: '8px' }} />
             {results.length > 0 && !picked && (
               <div style={{ border: '1px solid rgba(255,255,255,0.08)', borderRadius: '10px', marginBottom: '10px', maxHeight: '220px', overflowY: 'auto' }}>
-                {results.map(r => <div key={`${r.entityType}:${r.entityId}`} onClick={() => { setPicked(r); setQuery(r.title); }} style={{ padding: '10px 12px', cursor: 'pointer', borderBottom: '1px solid rgba(255,255,255,0.05)' }}><div style={{ fontSize: '14px', color: '#fff' }}>{r.title}</div><div style={{ fontSize: '12px', color: '#6b7370' }}>{ENTITY_TYPE_LABELS[r.entityType]} · {r.subtitle}</div></div>)}
+                {results.map(r => <div key={`${r.entityType}:${r.entityId}`} {...pressable(() => { setPicked(r); setQuery(r.title); })} style={{ padding: '10px 12px', cursor: 'pointer', borderBottom: '1px solid rgba(255,255,255,0.05)' }}><div style={{ fontSize: '14px', color: '#fff' }}>{r.title}</div><div style={{ fontSize: '12px', color: '#6b7370' }}>{ENTITY_TYPE_LABELS[r.entityType]} · {r.subtitle}</div></div>)}
               </div>
             )}
             {picked && <div style={{ fontSize: '13px', color: '#7dd3c0', marginBottom: '10px' }}>✓ {ENTITY_TYPE_LABELS[picked.entityType]} selected</div>}
-            <input value={organization} onChange={(e) => setOrganization(e.target.value)} placeholder="Your organization (legal name)" style={{ ...fieldStyle, marginBottom: '8px' }} />
-            <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="Where should new leads be sent?" style={{ ...fieldStyle, marginBottom: '8px' }} />
-            <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={2} placeholder="Your role and how we can verify you (optional)" style={{ ...fieldStyle, marginBottom: '12px', resize: 'vertical', fontFamily: '"DM Sans", sans-serif' }} />
+            <input aria-label="Your organization (legal name)" value={organization} onChange={(e) => setOrganization(e.target.value)} placeholder="Your organization (legal name)" style={{ ...fieldStyle, marginBottom: '8px' }} />
+            <input aria-label="Where should new leads be sent?" type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="Where should new leads be sent?" style={{ ...fieldStyle, marginBottom: '8px' }} />
+            <textarea aria-label="Your role and how we can verify you (optional)" value={message} onChange={(e) => setMessage(e.target.value)} rows={2} placeholder="Your role and how we can verify you (optional)" style={{ ...fieldStyle, marginBottom: '12px', resize: 'vertical', fontFamily: '"DM Sans", sans-serif' }} />
             <button type="submit" disabled={busy} style={smallButton}>{busy ? 'Submitting…' : 'Submit claim'}</button>
           </form>
           <div style={sharedStyles.card}>
             <h3 style={{ fontSize: '18px', color: '#fff', marginBottom: '12px' }}>Your listings ({rows.length})</h3>
             {rows.length === 0 && <p style={{ fontSize: '14px', color: '#6b7370' }}>No claims yet. Search for your listing on the left.</p>}
             {rows.map(c => (
-              <div key={c.id} onClick={() => c.status === 'approved' && (setActive(c.id), window.history.replaceState({}, '', `/partners?claim=${c.id}`))} style={{ padding: '14px 0', borderBottom: '1px solid rgba(255,255,255,0.05)', cursor: c.status === 'approved' ? 'pointer' : 'default' }}>
+              <div key={c.id} {...(c.status === 'approved' ? pressable(() => { setActive(c.id); window.history.replaceState({}, '', `/partners?claim=${c.id}`); }) : {})} style={{ padding: '14px 0', borderBottom: '1px solid rgba(255,255,255,0.05)', cursor: c.status === 'approved' ? 'pointer' : 'default' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', alignItems: 'flex-start' }}>
                   <div><div style={{ fontSize: '15px', color: '#fff', fontWeight: 600 }}>{c.entityTitle}</div><div style={{ fontSize: '12px', color: '#6b7370' }}>{ENTITY_TYPE_LABELS[c.entityType]} · {c.organization} · claimed {timeAgo(c.createdAt)}</div></div>
                   <span style={{ fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '10px', background: c.status === 'approved' ? 'rgba(125,211,192,0.15)' : c.status === 'rejected' ? 'rgba(229,115,115,0.15)' : 'rgba(240,183,117,0.15)', color: c.status === 'approved' ? '#7dd3c0' : c.status === 'rejected' ? '#e57373' : '#f0b775', textTransform: 'uppercase' }}>{c.status}</span>
@@ -369,7 +371,7 @@ const PartnerActivity = ({ claimId, claim, onBack }) => {
             </div>
             <div style={sharedStyles.card}>
               <h3 style={{ fontSize: '16px', color: '#fff', marginBottom: '4px' }}>Inquiries ({data.leads.length})</h3>
-              <p style={{ fontSize: '12px', color: '#6b7370', marginBottom: '14px' }}>Contact details are revealed when you unlock an inquiry. {data.billingEnabled ? 'Payment is by card through Stripe.' : 'Online payment is not configured yet — email sales@neuly.io to unlock.'}</p>
+              <p style={{ fontSize: '12px', color: '#6b7370', marginBottom: '14px' }}>Contact details are revealed when you unlock an inquiry. {data.billingEnabled ? 'Payment is by card through Stripe.' : 'Online payment is not configured yet — email hello@neuly.com to unlock.'}</p>
               {data.leads.length === 0 && <p style={{ fontSize: '14px', color: '#6b7370' }}>No inquiries yet. They appear here the moment someone requests information.</p>}
               {data.leads.map(l => (
                 <div key={l.id} style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1.4fr 1fr auto', gap: '12px', alignItems: 'center', padding: '14px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
@@ -436,7 +438,7 @@ const AdminMarketplaceTab = () => {
           return (
             <div key={l.id} style={{ padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.05)', display: 'grid', gridTemplateColumns: '1.6fr 1fr auto', gap: '12px', alignItems: 'center' }}>
               <div><div style={{ fontSize: '14px', color: '#fff' }}>{l.contact.name} <span style={{ color: '#6b7370' }}>· {l.contact.email}{l.contact.phone ? ` · ${l.contact.phone}` : ''}</span></div><div style={{ fontSize: '12px', color: '#6b7370' }}>{l.kind === 'study_interest' ? 'Study' : 'Care'} → {l.entityTitle} · {timeAgo(l.createdAt)}{l.details.condition ? ` · ${l.details.condition}` : ''} · {l.partners} partner{l.partners === 1 ? '' : 's'} · {l.purchases.filter(p => ['paid', 'comped'].includes(p.status)).length} unlocked</div></div>
-              <select value={l.status} onChange={(e) => setLeadStatus(l.id, e.target.value)} style={{ ...fieldStyle, padding: '6px 8px', fontSize: '12px' }}>{['new', 'contacted', 'closed', 'spam'].map(s => <option key={s} value={s} style={{ background: '#1a1f1d' }}>{s}</option>)}</select>
+              <select aria-label="Status" value={l.status} onChange={(e) => setLeadStatus(l.id, e.target.value)} style={{ ...fieldStyle, padding: '6px 8px', fontSize: '12px' }}>{['new', 'contacted', 'closed', 'spam'].map(s => <option key={s} value={s} style={{ background: '#1a1f1d' }}>{s}</option>)}</select>
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>{partners.map(p => <button key={p.id} onClick={() => comp(l.id, p.id)} style={{ ...smallOutline, padding: '6px 10px', fontSize: '11px' }}>Comp → {p.organization.slice(0, 18)}</button>)}</div>
             </div>
           );

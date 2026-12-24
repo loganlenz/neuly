@@ -70,7 +70,7 @@ export class HeadshotEnricher extends BaseCrawler<Person> {
       retries: 2,
       timeout: 20000,
       headers: {
-        'User-Agent': 'NeulyBot/1.0 (https://neuly.io; research@neuly.io)',
+        'User-Agent': 'NeulyBot/1.0 (https://neuly.com; hello@neuly.com)',
         'Accept': 'application/json'
       }
     });

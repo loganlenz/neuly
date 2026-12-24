@@ -22,6 +22,12 @@ export interface StorageBackend {
   delete(type: DataType, ids: string[]): Promise<void>;
   getStats(): Promise<DataManifest | null>;
 
+  /**
+   * Opaque version per table that changes whenever a crawl writes it.
+   * Optional: without it, caches re-read a table to know if it changed.
+   */
+  getVersions?(): Promise<Partial<Record<DataType, string>>>;
+
   /** Record a failed crawl run (visible in getStats crawlHistory). */
   recordFailure(type: DataType, error: string): Promise<void>;
 

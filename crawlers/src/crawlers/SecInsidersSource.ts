@@ -111,7 +111,7 @@ export class SecInsidersSource extends BaseCrawler<Person> {
       retries: 2,
       timeout: 30000,
       headers: {
-        'User-Agent': 'Neuly Research contact@neuly.io',
+        'User-Agent': 'Neuly Research hello@neuly.com',
         'Accept': 'application/json, application/xml, text/xml, */*'
       }
     });

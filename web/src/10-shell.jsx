@@ -2,13 +2,16 @@
 // always sits on the same baseline as neighboring text at any size.
 const logoMarkBase64 = "data:image/webp;base64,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";
 
-const NeulyLogo = ({ height = 24, suffix, color = '#fff', onClick, style }) => (
-  <span onClick={onClick} style={{ display: 'inline-flex', alignItems: 'center', gap: '9px', cursor: onClick ? 'pointer' : 'default', ...style }}>
-    <img src={logoMarkBase64} alt="Neuly" style={{ height: `${Math.round(height * 1.15)}px`, width: 'auto' }} />
+const NeulyLogo = ({ height = 24, suffix, color = '#fff', link, style }) => {
+  const Tag = link ? 'a' : 'span';
+  return (
+  <Tag {...(link || {})} aria-label={link ? 'Neuly home' : undefined} style={{ display: 'inline-flex', alignItems: 'center', gap: '9px', textDecoration: 'none', ...style }}>
+    <img src={logoMarkBase64} alt="" style={{ height: `${Math.round(height * 1.15)}px`, width: 'auto' }} />
     <span style={{ fontSize: `${height}px`, fontWeight: 700, color, letterSpacing: '-0.5px', lineHeight: 1 }}>neuly</span>
     {suffix && <span style={{ fontSize: `${height}px`, fontWeight: 300, color: '#7dd3c0', lineHeight: 1 }}>{suffix}</span>}
-  </span>
-);
+  </Tag>
+  );
+};
 
 // Homepage section backgrounds — each container gets its own texture so the
 // page reads as distinct layers instead of one continuous dark field.
@@ -267,13 +270,13 @@ const MobileTabBar = ({ user, signOut, currentPage, setCurrentPage }) => {
           </div>
         </>
       )}
-      <nav className="neuly-tabbar">
+      <nav className="neuly-tabbar" aria-label="Main">
         {MOBILE_TABS.map(([page, label, icon]) => (
           <button key={page} className={`neuly-tab${currentPage === page && !sheetOpen ? ' active' : ''}`} onClick={() => go(page)}>
             <span className="icon">{icon}</span>{label}
           </button>
         ))}
-        <button className={`neuly-tab${moreActive ? ' active' : ''}`} onClick={() => setSheetOpen(!sheetOpen)}>
+        <button className={`neuly-tab${moreActive ? ' active' : ''}`} aria-expanded={sheetOpen} onClick={() => setSheetOpen(!sheetOpen)}>
           <span className="icon">⋯</span>More
         </button>
       </nav>
@@ -284,11 +287,20 @@ const MobileTabBar = ({ user, signOut, currentPage, setCurrentPage }) => {
 const Navigation = ({ user, openAuth, signOut, currentPage, setCurrentPage }) => {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onDown = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [menuOpen]);
   const isMobile = useIsMobile();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -302,7 +314,7 @@ const Navigation = ({ user, openAuth, signOut, currentPage, setCurrentPage }) =>
     return (
       <>
         <nav style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100, padding: 'calc(10px + env(safe-area-inset-top)) 20px 10px', backgroundColor: 'rgba(10, 15, 13, 0.95)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <NeulyLogo height={20} onClick={() => setCurrentPage('dashboard')} />
+          <NeulyLogo height={20} link={pageLink('dashboard', setCurrentPage)} />
           <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'linear-gradient(135deg, #7dd3c0 0%, #a8c5e2 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', fontWeight: 600, color: '#0a0f0d' }}>{initialOf(user)}</div>
         </nav>
         <MobileTabBar user={user} signOut={signOut} currentPage={currentPage} setCurrentPage={setCurrentPage} />
@@ -314,9 +326,9 @@ const Navigation = ({ user, openAuth, signOut, currentPage, setCurrentPage }) =>
   if (isMobile) {
     return (
       <nav style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100, padding: 'calc(10px + env(safe-area-inset-top)) 20px 10px', backgroundColor: scrolled ? 'rgba(10, 15, 13, 0.95)' : 'transparent', backdropFilter: scrolled ? 'blur(20px)' : 'none', WebkitBackdropFilter: scrolled ? 'blur(20px)' : 'none', transition: 'all 0.3s', borderBottom: scrolled ? '1px solid rgba(255,255,255,0.06)' : 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <NeulyLogo height={20} onClick={() => setCurrentPage('home')} />
+        <NeulyLogo height={20} link={pageLink('home', setCurrentPage)} />
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <button onClick={() => setCurrentPage('find-a-trial')} style={{ background: 'transparent', border: 'none', color: '#a0a8a4', fontSize: '14px', fontWeight: 500, cursor: 'pointer', padding: '10px 8px' }}>Find a Trial</button>
+          <a className="hide-narrow" {...pageLink('find-a-trial', setCurrentPage)} style={{ color: '#a0a8a4', fontSize: '14px', fontWeight: 500, padding: '10px 8px', textDecoration: 'none', whiteSpace: 'nowrap' }}>Find a Trial</a>
           <button onClick={() => openAuth('login')} style={{ background: 'transparent', border: 'none', color: '#e8ebe9', fontSize: '14px', fontWeight: 500, cursor: 'pointer', padding: '10px 12px' }}>Log In</button>
           <button onClick={() => openAuth('signup')} style={{ background: '#7dd3c0', border: 'none', color: '#0a0f0d', fontSize: '14px', fontWeight: 600, padding: '10px 18px', borderRadius: '10px', cursor: 'pointer' }}>Join Free</button>
         </div>
@@ -327,32 +339,32 @@ const Navigation = ({ user, openAuth, signOut, currentPage, setCurrentPage }) =>
   return (
     <nav style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100, padding: '16px 0', backgroundColor: scrolled ? 'rgba(10, 15, 13, 0.95)' : 'transparent', backdropFilter: scrolled ? 'blur(20px)' : 'none', transition: 'all 0.3s', borderBottom: scrolled ? '1px solid rgba(255,255,255,0.06)' : 'none' }}>
       <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '0 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <NeulyLogo height={24} onClick={() => setCurrentPage(user ? 'dashboard' : 'home')} />
+        <NeulyLogo height={24} link={pageLink(user ? 'dashboard' : 'home', setCurrentPage)} />
         <div style={{ display: 'flex', gap: '28px' }}>
           {navItems.map(([page, label]) => (
-            <span key={page} onClick={() => setCurrentPage(page)} style={{ color: currentPage === page ? '#7dd3c0' : '#a0a8a4', fontSize: '14px', fontWeight: 500, cursor: 'pointer', transition: 'color 0.2s' }}>{label}</span>
+            <a key={page} {...pageLink(page, setCurrentPage)} aria-current={currentPage === page ? 'page' : undefined} style={{ color: currentPage === page ? '#7dd3c0' : '#a0a8a4', fontSize: '14px', fontWeight: 500, transition: 'color 0.2s', textDecoration: 'none', whiteSpace: 'nowrap' }}>{label}</a>
           ))}
         </div>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
           {user ? (
-            <div style={{ position: 'relative' }}>
-              <div onClick={() => setMenuOpen(!menuOpen)} style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', padding: '8px 16px', borderRadius: '12px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
+            <div ref={menuRef} style={{ position: 'relative' }}>
+              <button type="button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label="Account menu" style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', padding: '8px 16px', borderRadius: '12px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
                 <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'linear-gradient(135deg, #7dd3c0 0%, #a8c5e2 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', fontWeight: 600, color: '#0a0f0d' }}>{initialOf(user)}</div>
                 <span style={{ color: '#fff', fontSize: '14px', fontWeight: 500 }}>{displayName(user).split(' ')[0]}</span>
-              </div>
+              </button>
               {menuOpen && (
                 <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: '8px', width: '250px', maxHeight: '80vh', overflowY: 'auto', background: 'rgba(20,25,23,0.98)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', padding: '8px', animation: 'slideUp 0.2s' }}>
                   <div style={{ padding: '10px 16px 6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span style={{ fontSize: '12px', color: '#6b7370' }}>{user.email}</span><PlanBadge plan={user.plan} /></div>
                   {[['account', '⚙️ Account & API keys'], ['datasets', '🗂️ My Datasets'], ['partners', '🤝 Partner portal'], ['pricing', '💎 Plans & Pricing'], ...(user.role === 'admin' ? [['recruiting-console', '🎯 Recruiting console'], ['admin', '🛠️ Admin console']] : [])].map(([page, label]) => (
-                    <div key={page} onClick={() => { setCurrentPage(page); setMenuOpen(false); }} style={{ padding: '10px 16px', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', color: '#e8ebe9' }}>{label}</div>
+                    <a key={page} {...pageLink(page, setCurrentPage, () => setMenuOpen(false))} style={{ display: 'block', padding: '10px 16px', borderRadius: '8px', fontSize: '14px', color: '#e8ebe9', textDecoration: 'none' }}>{label}</a>
                   ))}
                   <a href="/docs" style={{ display: 'block', padding: '10px 16px', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', color: '#e8ebe9', textDecoration: 'none' }}>📘 API Documentation</a>
                   <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', margin: '8px 0' }} />
                   {[['dashboard', '📊 Dashboard'], ['live', '⚡ Industry Live'], ['research', '🔬 Research Agent'], ['companies', '🏢 Companies'], ['people', '👥 People'], ['jobs', '💼 Jobs'], ['events', '📅 Events'], ['education', '🎓 My Courses'], ['care', '🏥 Care Directory'], ['studies', '🧪 Clinical Studies']].map(([page, label]) => (
-                    <div key={page} onClick={() => { setCurrentPage(page); setMenuOpen(false); }} style={{ padding: '10px 16px', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', color: '#a0a8a4' }}>{label}</div>
+                    <a key={page} {...pageLink(page, setCurrentPage, () => setMenuOpen(false))} style={{ display: 'block', padding: '10px 16px', borderRadius: '8px', fontSize: '14px', color: '#a0a8a4', textDecoration: 'none' }}>{label}</a>
                   ))}
                   <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', marginTop: '8px', paddingTop: '8px' }}>
-                    <div onClick={() => { signOut(); setMenuOpen(false); }} style={{ padding: '10px 16px', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', color: '#e57373' }}>🚪 Sign Out</div>
+                    <button type="button" onClick={() => { signOut(); setMenuOpen(false); }} style={{ ...textButton, display: 'block', width: '100%', padding: '10px 16px', fontSize: '14px', color: '#e57373' }}>🚪 Sign Out</button>
                   </div>
                 </div>
               )}
@@ -370,8 +382,11 @@ const Navigation = ({ user, openAuth, signOut, currentPage, setCurrentPage }) =>
 };
 
 // Platform Screenshot Component
-const PlatformScreenshot = () => (
-  <div style={{ position: 'relative', width: '500px', height: '360px', animation: 'floatScreen 6s ease-in-out infinite', perspective: '1000px' }}>
+const PlatformScreenshot = () => {
+  const counts = useApiData()?.stats?.counts || {};
+  const compact = (n) => (n == null ? '—' : new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n));
+  return (
+  <div aria-hidden="true" style={{ position: 'relative', width: '500px', height: '360px', animation: 'floatScreen 6s ease-in-out infinite', perspective: '1000px' }}>
     <div style={{ background: 'linear-gradient(180deg, #1a1f1d 0%, #141918 100%)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 40px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05)', overflow: 'hidden', transform: 'rotate(2deg)' }}>
       <div style={{ padding: '12px 16px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', gap: '8px' }}>
         <div style={{ display: 'flex', gap: '6px' }}>
@@ -398,10 +413,10 @@ const PlatformScreenshot = () => (
           ))}
         </div>
         <div style={{ display: 'flex', gap: '16px', marginTop: '16px' }}>
-          {[1,2,3].map(i => (
-            <div key={i} style={{ flex: 1, background: 'rgba(125,211,192,0.05)', borderRadius: '8px', padding: '12px', textAlign: 'center' }}>
-              <div style={{ fontSize: '16px', fontWeight: 600, color: '#7dd3c0' }}>{['2.4K', '890', '12K'][i-1]}</div>
-              <div style={{ width: '100%', height: '6px', borderRadius: '3px', background: 'rgba(255,255,255,0.05)', marginTop: '4px' }} />
+          {[['Studies', counts.clinicalTrials], ['People', counts.people], ['News', counts.news]].map(([label, value]) => (
+            <div key={label} style={{ flex: 1, background: 'rgba(125,211,192,0.05)', borderRadius: '8px', padding: '12px', textAlign: 'center' }}>
+              <div style={{ fontSize: '16px', fontWeight: 600, color: '#7dd3c0' }}>{compact(value)}</div>
+              <div style={{ fontSize: '10px', color: '#6b7370', marginTop: '2px' }}>{label}</div>
             </div>
           ))}
         </div>
@@ -409,7 +424,8 @@ const PlatformScreenshot = () => (
     </div>
     <div style={{ position: 'absolute', bottom: '-40px', left: '50%', transform: 'translateX(-50%)', width: '80%', height: '40px', background: 'radial-gradient(ellipse, rgba(125,211,192,0.3) 0%, transparent 70%)', filter: 'blur(20px)' }} />
   </div>
-);
+  );
+};
 
 // Live counts for the marketing hero — real numbers from the database
 const HeroStats = () => {

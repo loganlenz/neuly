@@ -1,3 +1,4 @@
+import { isIP } from 'net';
 import type { Request, Response, NextFunction } from 'express';
 
 /**
@@ -62,10 +63,31 @@ export function setRateLimitHeaders(res: Response, result: RateLimitResult): voi
   res.setHeader('X-RateLimit-Reset', String(result.resetAt));
 }
 
-export function clientIp(req: Request): string {
-  // trust proxy is enabled on the app, so req.ip is the client address on Render
-  return req.ip || req.socket.remoteAddress || 'unknown';
+/**
+ * Address that connected to us, as reported by infrastructure a caller
+ * cannot forge. Render sits behind Cloudflare, which always overwrites
+ * cf-connecting-ip; anywhere else that header is caller-controlled and
+ * ignored. For visitors of neuly.com this is a Netlify edge server.
+ */
+export function peerIp(req: Request): string {
+  const cloudflare = process.env.RENDER ? req.headers['cf-connecting-ip'] : undefined;
+  return (typeof cloudflare === 'string' && cloudflare) || req.ip || req.socket.remoteAddress || 'unknown';
 }
+
+/**
+ * The visitor's address. neuly.com reaches this server through Netlify's
+ * proxy, which names the visitor in x-nf-client-connection-ip; without it
+ * every visitor behind one edge server would share a rate limit. A caller
+ * hitting this server directly could invent that header, so limits keyed on
+ * clientIp are paired with a higher ceiling on peerIp.
+ */
+export function clientIp(req: Request): string {
+  const viaNetlify = req.headers['x-nf-client-connection-ip'];
+  return typeof viaNetlify === 'string' && isIP(viaNetlify) ? viaNetlify : peerIp(req);
+}
+
+/** How many visitors' worth of traffic one peer address may carry */
+export const PEER_CEILING_FACTOR = 25;
 
 /**
  * Express middleware factory: limits requests per key within the window.

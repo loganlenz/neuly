@@ -4,6 +4,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { transform } from 'esbuild';
 import { logger } from '../utils/logger.js';
+import { APP_PAGES } from './appPages.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 /** <repo>/web — the frontend source (index.html shell, src/*.jsx, vendor/) */
@@ -44,6 +45,7 @@ export async function buildFrontend(options: { srcDir?: string; outDir?: string;
     target: 'es2019',
     minify: options.minify ?? true,
     legalComments: 'none',
+    define: { APP_PAGES: JSON.stringify(APP_PAGES) },
     sourcefile: 'app.jsx'
   });
   for (const warning of result.warnings) logger.warn(`[frontend] ${warning.text}`);

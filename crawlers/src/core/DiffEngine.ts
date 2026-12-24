@@ -6,9 +6,10 @@ export interface DiffOptions {
    * Emit 'removed' events for items present before but absent now.
    * Only enable for sources where each crawl is a complete snapshot
    * (e.g. job boards). Query-based crawls (trials, papers) return
-   * partial sets, where absence does not mean removal.
+   * partial sets, where absence does not mean removal. A predicate limits
+   * removals to the items this crawl was in a position to see.
    */
-  detectRemovals?: boolean;
+  detectRemovals?: boolean | ((item: CrawledData) => boolean);
 }
 
 /**
@@ -69,6 +70,7 @@ export class DiffEngine {
       const before = previousById.get(item.id);
 
       if (!before) {
+        if (isBackfill(type, item)) continue;
         events.push(this.buildEvent(type, item, 'added', detectedAt));
         continue;
       }
@@ -81,7 +83,8 @@ export class DiffEngine {
 
     if (options.detectRemovals) {
       for (const item of previous) {
-        if (!currentIds.has(item.id)) {
+        const covered = typeof options.detectRemovals === 'function' ? options.detectRemovals(item) : true;
+        if (covered && !currentIds.has(item.id)) {
           events.push(this.buildEvent(type, item, 'removed', detectedAt));
         }
       }
@@ -167,6 +170,20 @@ export class DiffEngine {
       }
     }
   }
+}
+
+/** Papers older than this are catalogue backfill when first seen, not news */
+const PAPER_NEWS_WINDOW_DAYS = 180;
+
+/**
+ * A literature search returns decades of papers. Storing one from 2009 for
+ * the first time is not an event: without this, one PubMed crawl would bury
+ * the live feed, alert emails and newsletter under thousands of old titles.
+ */
+function isBackfill(type: DataType, item: CrawledData): boolean {
+  if (type !== 'research_papers') return false;
+  const published = Date.parse((item as { publicationDate?: string }).publicationDate ?? '');
+  return Number.isFinite(published) && Date.now() - published > PAPER_NEWS_WINDOW_DAYS * 86_400_000;
 }
 
 function capitalize(text: string): string {

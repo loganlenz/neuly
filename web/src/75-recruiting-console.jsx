@@ -54,6 +54,7 @@ const outreachMailto = (contact, trial) => {
 
 const TargetDetail = ({ nctId, onClose, onChanged }) => {
   const detail = useFetch(`/recruiting/staff/targets/${nctId}`);
+  const dialog = useDialog(onClose, `Study ${nctId}`);
   const [candidates, setCandidates] = useState(null);
   const [spot, setSpot] = useState({ headline: '', blurb: '', sponsored: false, priority: 0, endsAt: '' });
   const d = detail.data;
@@ -70,7 +71,7 @@ const TargetDetail = ({ nctId, onClose, onChanged }) => {
 
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 2000, display: 'flex', justifyContent: 'flex-end' }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ width: '760px', maxWidth: '100%', height: '100%', overflowY: 'auto', background: '#141918', borderLeft: '1px solid rgba(255,255,255,0.1)', padding: '28px', animation: 'fadeIn 0.2s' }}>
+      <div {...dialog} style={{ width: '760px', maxWidth: '100%', height: '100%', overflowY: 'auto', background: '#141918', borderLeft: '1px solid rgba(255,255,255,0.1)', padding: '28px', animation: 'fadeIn 0.2s' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
           <div style={{ fontSize: '12px', color: '#7dd3c0', fontWeight: 700, letterSpacing: '0.5px' }}>{nctId} · TARGET BRIEF</div>
           <button onClick={onClose} aria-label="Close" style={{ background: 'transparent', border: 'none', color: '#6b7370', fontSize: '26px', cursor: 'pointer', lineHeight: 1 }}>×</button>
@@ -166,8 +167,8 @@ const TargetDetail = ({ nctId, onClose, onChanged }) => {
             <div style={block}>
               <div style={cellLabel}>SPOTLIGHT THIS STUDY ON THE SITE</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <input value={spot.headline} onChange={(e) => setSpot({ ...spot, headline: e.target.value })} placeholder="Headline (optional — defaults to the study title)" style={fieldStyle} />
-                <textarea value={spot.blurb} onChange={(e) => setSpot({ ...spot, blurb: e.target.value })} rows={2} placeholder="Plain-language blurb (optional — defaults to the registry summary)" style={{ ...fieldStyle, resize: 'vertical', fontFamily: '"DM Sans", sans-serif' }} />
+                <input aria-label="Headline (optional — defaults to the study title)" value={spot.headline} onChange={(e) => setSpot({ ...spot, headline: e.target.value })} placeholder="Headline (optional — defaults to the study title)" style={fieldStyle} />
+                <textarea aria-label="Plain-language blurb (optional — defaults to the registry summary)" value={spot.blurb} onChange={(e) => setSpot({ ...spot, blurb: e.target.value })} rows={2} placeholder="Plain-language blurb (optional — defaults to the registry summary)" style={{ ...fieldStyle, resize: 'vertical', fontFamily: '"DM Sans", sans-serif' }} />
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
                   <label style={{ fontSize: '13px', color: '#a0a8a4', display: 'flex', gap: '8px', alignItems: 'center' }}><input type="checkbox" checked={spot.sponsored} onChange={(e) => setSpot({ ...spot, sponsored: e.target.checked })} /> Paid placement (labelled "Sponsored")</label>
                   <label style={{ fontSize: '13px', color: '#a0a8a4', display: 'flex', gap: '8px', alignItems: 'center' }}>Ends <input type="date" value={spot.endsAt} onChange={(e) => setSpot({ ...spot, endsAt: e.target.value })} style={{ ...fieldStyle, width: 'auto', padding: '8px 10px' }} /></label>
@@ -199,12 +200,12 @@ const TargetsTab = ({ overview }) => {
     <>
       <p style={{ fontSize: '14px', color: '#a0a8a4', marginBottom: '16px', maxWidth: '820px', lineHeight: 1.6 }}>Open studies ranked by how much they are likely to need recruiting help: time left against the enrolment target, how long they have been open, timeline slips, sponsor type, and whether there is someone to contact. Scores come from the public registry — they are a reason to call, not a diagnosis.</p>
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '14px', alignItems: 'center' }}>
-        <form onSubmit={(e) => { e.preventDefault(); setQuery(filters); setPage(1); }} style={{ flex: 1, minWidth: '220px' }}><input value={filters.search} onChange={(e) => set('search', e.target.value)} placeholder="Search sponsor, title, NCT ID, facility…" style={fieldStyle} /></form>
-        <select value={filters.tier} onChange={(e) => set('tier', e.target.value)} style={selectStyle}><option value="" style={optStyle}>All tiers</option>{['hot', 'warm', 'watch'].map(t => <option key={t} value={t} style={optStyle}>{t[0].toUpperCase() + t.slice(1)} ({tiers[t] != null ? tiers[t] : '…'})</option>)}</select>
-        <select value={filters.substance} onChange={(e) => set('substance', e.target.value)} style={selectStyle}><option value="" style={optStyle}>Any medicine</option>{((overview && overview.bySubstance) || []).map(s => <option key={s.substance} value={s.substance} style={optStyle}>{s.substance} ({s.count})</option>)}</select>
-        <select value={filters.condition} onChange={(e) => set('condition', e.target.value)} style={selectStyle}><option value="" style={optStyle}>Any condition</option>{((overview && overview.byCondition) || []).map(c => <option key={c.slug} value={c.slug} style={optStyle}>{c.label} ({c.count})</option>)}</select>
-        <select value={filters.state} onChange={(e) => set('state', e.target.value)} style={selectStyle}><option value="" style={optStyle}>Any state</option>{((overview && overview.byState) || []).map(s => <option key={s.state} value={s.state} style={optStyle}>{s.state} ({s.count})</option>)}</select>
-        <select value={filters.sponsorClass} onChange={(e) => set('sponsorClass', e.target.value)} style={selectStyle}>{[['', 'Any sponsor'], ['INDUSTRY', 'Industry'], ['OTHER', 'Academic / other'], ['NIH', 'NIH'], ['FED', 'Federal'], ['NETWORK', 'Network']].map(([v, l]) => <option key={v} value={v} style={optStyle}>{l}</option>)}</select>
+        <form onSubmit={(e) => { e.preventDefault(); setQuery(filters); setPage(1); }} style={{ flex: 1, minWidth: '220px' }}><input aria-label="Search sponsor, title, NCT ID, facility…" value={filters.search} onChange={(e) => set('search', e.target.value)} placeholder="Search sponsor, title, NCT ID, facility…" style={fieldStyle} /></form>
+        <select aria-label="Tier" value={filters.tier} onChange={(e) => set('tier', e.target.value)} style={selectStyle}><option value="" style={optStyle}>All tiers</option>{['hot', 'warm', 'watch'].map(t => <option key={t} value={t} style={optStyle}>{t[0].toUpperCase() + t.slice(1)} ({tiers[t] != null ? tiers[t] : '…'})</option>)}</select>
+        <select aria-label="Medicine" value={filters.substance} onChange={(e) => set('substance', e.target.value)} style={selectStyle}><option value="" style={optStyle}>Any medicine</option>{((overview && overview.bySubstance) || []).map(s => <option key={s.substance} value={s.substance} style={optStyle}>{s.substance} ({s.count})</option>)}</select>
+        <select aria-label="Condition" value={filters.condition} onChange={(e) => set('condition', e.target.value)} style={selectStyle}><option value="" style={optStyle}>Any condition</option>{((overview && overview.byCondition) || []).map(c => <option key={c.slug} value={c.slug} style={optStyle}>{c.label} ({c.count})</option>)}</select>
+        <select aria-label="State" value={filters.state} onChange={(e) => set('state', e.target.value)} style={selectStyle}><option value="" style={optStyle}>Any state</option>{((overview && overview.byState) || []).map(s => <option key={s.state} value={s.state} style={optStyle}>{s.state} ({s.count})</option>)}</select>
+        <select aria-label="Sponsor type" value={filters.sponsorClass} onChange={(e) => set('sponsorClass', e.target.value)} style={selectStyle}>{[['', 'Any sponsor'], ['INDUSTRY', 'Industry'], ['OTHER', 'Academic / other'], ['NIH', 'NIH'], ['FED', 'Federal'], ['NETWORK', 'Network']].map(([v, l]) => <option key={v} value={v} style={optStyle}>{l}</option>)}</select>
         <label style={{ fontSize: '13px', color: '#a0a8a4', display: 'flex', gap: '6px', alignItems: 'center' }}><input type="checkbox" checked={filters.hasEmail === 'true'} onChange={(e) => set('hasEmail', e.target.checked ? 'true' : '')} /> Has email</label>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '12px', flexWrap: 'wrap' }}>
@@ -217,7 +218,7 @@ const TargetsTab = ({ overview }) => {
       {list.error && <EmptyState icon="⚠️" title="Could not load targets" body={list.error} />}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {rows.map(r => (
-          <div key={r.id} onClick={() => setOpenNct(r.nctId)} style={{ ...consoleCard, display: 'flex', gap: '16px', alignItems: 'flex-start', cursor: 'pointer' }}>
+          <div key={r.id} {...pressable(() => setOpenNct(r.nctId))} style={{ ...consoleCard, display: 'flex', gap: '16px', alignItems: 'flex-start', cursor: 'pointer' }}>
             <ScoreBadge opportunity={r.opportunity} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: '15px', fontWeight: 600, color: '#fff', marginBottom: '4px' }}>{r.title}</div>
@@ -284,8 +285,8 @@ const GeographyTab = ({ overview }) => {
         <h3 style={{ fontSize: '16px', fontWeight: 600, color: '#fff', marginBottom: '4px' }}>Site network</h3>
         <p style={{ fontSize: '13px', color: '#6b7370', marginBottom: '14px' }}>Facilities running tracked studies, busiest first. A site with several open studies is one relationship that fills many trials.</p>
         <form onSubmit={(e) => { e.preventDefault(); setApplied(siteQuery); }} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
-          <input value={siteQuery.search} onChange={(e) => setSiteQuery({ ...siteQuery, search: e.target.value })} placeholder="Search facility or city…" style={{ ...fieldStyle, flex: 1, minWidth: '160px' }} />
-          <select value={siteQuery.state} onChange={(e) => { const next = { ...siteQuery, state: e.target.value }; setSiteQuery(next); setApplied(next); }} style={selectStyle}><option value="" style={optStyle}>Any state</option>{((overview && overview.byState) || []).map(s => <option key={s.state} value={s.state} style={optStyle}>{s.state}</option>)}</select>
+          <input aria-label="Search facility or city…" value={siteQuery.search} onChange={(e) => setSiteQuery({ ...siteQuery, search: e.target.value })} placeholder="Search facility or city…" style={{ ...fieldStyle, flex: 1, minWidth: '160px' }} />
+          <select aria-label="State" value={siteQuery.state} onChange={(e) => { const next = { ...siteQuery, state: e.target.value }; setSiteQuery(next); setApplied(next); }} style={selectStyle}><option value="" style={optStyle}>Any state</option>{((overview && overview.byState) || []).map(s => <option key={s.state} value={s.state} style={optStyle}>{s.state}</option>)}</select>
           <label style={{ fontSize: '13px', color: '#a0a8a4', display: 'flex', gap: '6px', alignItems: 'center' }}><input type="checkbox" checked={siteQuery.openOnly === 'true'} onChange={(e) => { const next = { ...siteQuery, openOnly: e.target.checked ? 'true' : '' }; setSiteQuery(next); setApplied(next); }} /> Open now</label>
         </form>
         <div style={{ fontSize: '12px', color: '#6b7370', marginBottom: '8px' }}>{sites.data ? `${fmtCount(sites.data.total)} facilities` : 'Loading…'}</div>
@@ -313,6 +314,7 @@ const GeographyTab = ({ overview }) => {
 
 const ContactPanel = ({ id, onClose, onChanged }) => {
   const contact = useFetch(`/recruiting/staff/contacts/${id}`);
+  const dialog = useDialog(onClose, 'Contact');
   const [note, setNote] = useState('');
   const [noteType, setNoteType] = useState('note');
   const c = contact.data;
@@ -330,7 +332,7 @@ const ContactPanel = ({ id, onClose, onChanged }) => {
   const ACTIVITY_ICONS = { note: '📝', email: '✉️', call: '📞', meeting: '🤝', stage: '➡️' };
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 2000, display: 'flex', justifyContent: 'flex-end' }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ width: '560px', maxWidth: '100%', height: '100%', overflowY: 'auto', background: '#141918', borderLeft: '1px solid rgba(255,255,255,0.1)', padding: '28px', animation: 'fadeIn 0.2s' }}>
+      <div {...dialog} style={{ width: '560px', maxWidth: '100%', height: '100%', overflowY: 'auto', background: '#141918', borderLeft: '1px solid rgba(255,255,255,0.1)', padding: '28px', animation: 'fadeIn 0.2s' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div style={{ fontSize: '12px', color: '#7dd3c0', fontWeight: 700, letterSpacing: '0.5px' }}>CONTACT</div>
           <button onClick={onClose} aria-label="Close" style={{ background: 'transparent', border: 'none', color: '#6b7370', fontSize: '26px', cursor: 'pointer', lineHeight: 1 }}>×</button>
@@ -349,13 +351,13 @@ const ContactPanel = ({ id, onClose, onChanged }) => {
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '14px' }}>
-              <div><div style={cellLabel}>STAGE</div><select value={c.stage} onChange={(e) => patch({ stage: e.target.value }, 'Stage updated')} style={fieldStyle}>{Object.entries(CONTACT_STAGE_LABELS).map(([v, l]) => <option key={v} value={v} style={optStyle}>{l}</option>)}</select></div>
-              <div><div style={cellLabel}>NEXT FOLLOW-UP</div><input type="date" value={c.nextFollowUp || ''} onChange={(e) => patch({ nextFollowUp: e.target.value || null }, 'Follow-up set')} style={fieldStyle} /></div>
+              <div><div style={cellLabel}>STAGE</div><select aria-label="Stage" value={c.stage} onChange={(e) => patch({ stage: e.target.value }, 'Stage updated')} style={fieldStyle}>{Object.entries(CONTACT_STAGE_LABELS).map(([v, l]) => <option key={v} value={v} style={optStyle}>{l}</option>)}</select></div>
+              <div><div style={cellLabel}>NEXT FOLLOW-UP</div><input type="date" aria-label="Next follow-up" value={c.nextFollowUp || ''} onChange={(e) => patch({ nextFollowUp: e.target.value || null }, 'Follow-up set')} style={fieldStyle} /></div>
             </div>
             <div style={cellLabel}>TAGS (COMMA SEPARATED)</div>
-            <input defaultValue={(c.tags || []).join(', ')} onBlur={(e) => { if (e.target.value !== (c.tags || []).join(', ')) patch({ tags: e.target.value.split(',').map(t => t.trim()).filter(Boolean) }, 'Tags saved'); }} placeholder="e.g. psilocybin, west-coast, warm-intro" style={{ ...fieldStyle, marginBottom: '14px' }} />
+            <input aria-label="e.g. psilocybin, west-coast, warm-intro" defaultValue={(c.tags || []).join(', ')} onBlur={(e) => { if (e.target.value !== (c.tags || []).join(', ')) patch({ tags: e.target.value.split(',').map(t => t.trim()).filter(Boolean) }, 'Tags saved'); }} placeholder="e.g. psilocybin, west-coast, warm-intro" style={{ ...fieldStyle, marginBottom: '14px' }} />
             <div style={cellLabel}>NOTES</div>
-            <textarea defaultValue={c.notes || ''} onBlur={(e) => { if (e.target.value !== (c.notes || '')) patch({ notes: e.target.value }, 'Notes saved'); }} rows={3} placeholder="What they care about, who introduced you, pricing discussed…" style={{ ...fieldStyle, resize: 'vertical', fontFamily: '"DM Sans", sans-serif', marginBottom: '14px' }} />
+            <textarea aria-label="What they care about, who introduced you, pricing discussed…" defaultValue={c.notes || ''} onBlur={(e) => { if (e.target.value !== (c.notes || '')) patch({ notes: e.target.value }, 'Notes saved'); }} rows={3} placeholder="What they care about, who introduced you, pricing discussed…" style={{ ...fieldStyle, resize: 'vertical', fontFamily: '"DM Sans", sans-serif', marginBottom: '14px' }} />
             <label style={{ fontSize: '13px', color: '#a0a8a4', display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '20px' }}><input type="checkbox" checked={c.doNotContact} onChange={(e) => patch({ doNotContact: e.target.checked }, e.target.checked ? 'Marked do-not-contact' : 'Do-not-contact removed')} /> Do not contact</label>
 
             {c.studies.length > 0 && <>
@@ -372,8 +374,8 @@ const ContactPanel = ({ id, onClose, onChanged }) => {
 
             <div style={cellLabel}>ACTIVITY</div>
             <form onSubmit={log} style={{ display: 'flex', gap: '8px', marginBottom: '14px', flexWrap: 'wrap' }}>
-              <select value={noteType} onChange={(e) => setNoteType(e.target.value)} style={selectStyle}>{[['note', 'Note'], ['email', 'Emailed'], ['call', 'Called'], ['meeting', 'Met']].map(([v, l]) => <option key={v} value={v} style={optStyle}>{l}</option>)}</select>
-              <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What happened?" style={{ ...fieldStyle, flex: 1, minWidth: '160px' }} />
+              <select aria-label="Activity type" value={noteType} onChange={(e) => setNoteType(e.target.value)} style={selectStyle}>{[['note', 'Note'], ['email', 'Emailed'], ['call', 'Called'], ['meeting', 'Met']].map(([v, l]) => <option key={v} value={v} style={optStyle}>{l}</option>)}</select>
+              <input aria-label="What happened?" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What happened?" style={{ ...fieldStyle, flex: 1, minWidth: '160px' }} />
               <button type="submit" style={{ ...sharedStyles.button, padding: '10px 18px', fontSize: '13px' }}>Log</button>
             </form>
             {c.activities.length === 0 && <p style={{ fontSize: '13px', color: '#6b7370' }}>Nothing logged yet.</p>}
@@ -412,18 +414,18 @@ const ContactsTab = () => {
       <p style={{ fontSize: '14px', color: '#a0a8a4', marginBottom: '16px', maxWidth: '820px', lineHeight: 1.6 }}>Study teams, site coordinators, investigators and sponsors you are working. Add them from a target ("Add all to CRM") or by hand, move them through the pipeline, and log every touch.</p>
       <StageBar stages={list.data && list.data.stages} labels={CONTACT_STAGE_LABELS} active={stage} onPick={setStage} />
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '14px', alignItems: 'center' }}>
-        <form onSubmit={(e) => { e.preventDefault(); setApplied(search); }} style={{ flex: 1, minWidth: '220px' }}><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, organisation, notes…" style={fieldStyle} /></form>
+        <form onSubmit={(e) => { e.preventDefault(); setApplied(search); }} style={{ flex: 1, minWidth: '220px' }}><input aria-label="Search name, email, organisation, notes…" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, organisation, notes…" style={fieldStyle} /></form>
         <button onClick={() => setDue(!due)} style={{ ...smallOutline, padding: '10px 14px', background: due ? 'rgba(240,183,117,0.15)' : 'transparent', color: '#f0b775', borderColor: 'rgba(240,183,117,0.4)' }}>⏰ Follow-ups due ({(list.data && list.data.followUpsDue) || 0})</button>
         <button onClick={() => setAdding(!adding)} style={{ ...smallOutline, padding: '10px 14px' }}>+ Add contact</button>
         <a href={exportHref('contacts', params)} style={{ ...smallOutline, padding: '10px 14px', textDecoration: 'none' }}>Export CSV</a>
       </div>
       {adding && (
         <form onSubmit={add} style={{ ...consoleCard, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', marginBottom: '14px', alignItems: 'center' }}>
-          <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Name" style={fieldStyle} />
-          <input type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} placeholder="Email" style={fieldStyle} />
-          <input value={draft.organization} onChange={(e) => setDraft({ ...draft, organization: e.target.value })} placeholder="Organisation" style={fieldStyle} />
-          <input value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value })} placeholder="Role" style={fieldStyle} />
-          <input value={draft.nctIds} onChange={(e) => setDraft({ ...draft, nctIds: e.target.value })} placeholder="NCT IDs (comma separated)" style={fieldStyle} />
+          <input aria-label="Name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Name" style={fieldStyle} />
+          <input aria-label="Email" type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} placeholder="Email" style={fieldStyle} />
+          <input aria-label="Organisation" value={draft.organization} onChange={(e) => setDraft({ ...draft, organization: e.target.value })} placeholder="Organisation" style={fieldStyle} />
+          <input aria-label="Role" value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value })} placeholder="Role" style={fieldStyle} />
+          <input aria-label="NCT IDs (comma separated)" value={draft.nctIds} onChange={(e) => setDraft({ ...draft, nctIds: e.target.value })} placeholder="NCT IDs (comma separated)" style={fieldStyle} />
           <button type="submit" style={{ ...sharedStyles.button, padding: '12px 18px', fontSize: '13px' }}>Save contact</button>
         </form>
       )}
@@ -432,7 +434,7 @@ const ContactsTab = () => {
         {rows.map(c => {
           const overdue = c.nextFollowUp && c.nextFollowUp <= today && !c.doNotContact;
           return (
-            <div key={c.id} onClick={() => setOpenId(c.id)} style={{ ...consoleCard, padding: '14px 18px', display: 'flex', gap: '14px', alignItems: 'center', cursor: 'pointer', flexWrap: 'wrap' }}>
+            <div key={c.id} {...pressable(() => setOpenId(c.id))} style={{ ...consoleCard, padding: '14px 18px', display: 'flex', gap: '14px', alignItems: 'center', cursor: 'pointer', flexWrap: 'wrap' }}>
               <div style={{ flex: 1, minWidth: '220px' }}>
                 <div style={{ fontSize: '14px', color: '#fff', fontWeight: 600 }}>{c.name || c.email} {c.doNotContact && <Chip color="#e57373">Do not contact</Chip>}</div>
                 <div style={{ fontSize: '12px', color: '#a0a8a4' }}>{[c.role, c.organization, c.email].filter(Boolean).join(' · ')}</div>
@@ -467,7 +469,7 @@ const ParticipantsTab = () => {
       <p style={{ fontSize: '14px', color: '#a0a8a4', marginBottom: '16px', maxWidth: '820px', lineHeight: 1.6 }}>People who asked to be connected with a study, with the pre-screen answers they gave in the trial finder. Work each one through to a referral — every person here consented to their details being shared with the study team.</p>
       <StageBar stages={list.data && list.data.stages} labels={PARTICIPANT_STAGE_LABELS} active={stage} onPick={setStage} />
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '14px' }}>
-        <form onSubmit={(e) => { e.preventDefault(); setApplied(search); }} style={{ flex: 1, minWidth: '220px' }}><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, study or NCT ID…" style={fieldStyle} /></form>
+        <form onSubmit={(e) => { e.preventDefault(); setApplied(search); }} style={{ flex: 1, minWidth: '220px' }}><input aria-label="Search name, email, study or NCT ID…" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, email, study or NCT ID…" style={fieldStyle} /></form>
         <a href={exportHref('participants', { stage, search: applied })} style={{ ...smallOutline, padding: '10px 14px', textDecoration: 'none' }}>Export CSV</a>
       </div>
       {list.error && <EmptyState icon="⚠️" title="Could not load participants" body={list.error} />}
@@ -492,9 +494,9 @@ const ParticipantsTab = () => {
                   </div>
                   {p.details.message && <p style={{ fontSize: '13px', color: '#a0a8a4', marginTop: '8px', lineHeight: 1.5 }}>"{p.details.message}"</p>}
                 </div>
-                <select value={p.stage} onChange={(e) => update(p.id, { stage: e.target.value }, 'Stage updated')} style={selectStyle}>{Object.entries(PARTICIPANT_STAGE_LABELS).map(([v, l]) => <option key={v} value={v} style={optStyle}>{l}</option>)}</select>
+                <select aria-label="Stage" value={p.stage} onChange={(e) => update(p.id, { stage: e.target.value }, 'Stage updated')} style={selectStyle}>{Object.entries(PARTICIPANT_STAGE_LABELS).map(([v, l]) => <option key={v} value={v} style={optStyle}>{l}</option>)}</select>
               </div>
-              <input defaultValue={p.staffNotes || ''} onBlur={(e) => { if (e.target.value !== (p.staffNotes || '')) update(p.id, { staffNotes: e.target.value }, 'Note saved'); }} placeholder="Staff note (called 3/4, left voicemail; referred to site coordinator…)" style={{ ...fieldStyle, marginTop: '12px', fontSize: '13px' }} />
+              <input aria-label="Staff note (called 3/4, left voicemail; referred to site coordinator…)" defaultValue={p.staffNotes || ''} onBlur={(e) => { if (e.target.value !== (p.staffNotes || '')) update(p.id, { staffNotes: e.target.value }, 'Note saved'); }} placeholder="Staff note (called 3/4, left voicemail; referred to site coordinator…)" style={{ ...fieldStyle, marginTop: '12px', fontSize: '13px' }} />
             </div>
           );
         })}
@@ -525,11 +527,11 @@ const SpotlightsTab = () => {
         <p style={{ fontSize: '13px', color: '#6b7370', marginBottom: '14px', lineHeight: 1.6 }}>Featured studies lead every spotlight they qualify for — the homepage, the trial finder's landing pages, matching substance and condition pages, and the weekly digest. Everything else is chosen automatically from open studies. Paid placements are labelled "Sponsored".</p>
         <form onSubmit={save} style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '18px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px', gap: '8px' }}>
-            <input required value={form.nctId} onChange={(e) => setForm({ ...form, nctId: e.target.value })} placeholder="NCT ID, e.g. NCT06512194" style={fieldStyle} />
-            <input type="number" value={form.priority} onChange={(e) => setForm({ ...form, priority: Number(e.target.value) })} title="Higher shows first" placeholder="Priority" style={fieldStyle} />
+            <input aria-label="NCT ID, e.g. NCT06512194" required value={form.nctId} onChange={(e) => setForm({ ...form, nctId: e.target.value })} placeholder="NCT ID, e.g. NCT06512194" style={fieldStyle} />
+            <input aria-label="Priority" type="number" value={form.priority} onChange={(e) => setForm({ ...form, priority: Number(e.target.value) })} title="Higher shows first" placeholder="Priority" style={fieldStyle} />
           </div>
-          <input value={form.headline} onChange={(e) => setForm({ ...form, headline: e.target.value })} placeholder="Headline (optional)" style={fieldStyle} />
-          <textarea value={form.blurb} onChange={(e) => setForm({ ...form, blurb: e.target.value })} rows={2} placeholder="Plain-language blurb (optional)" style={{ ...fieldStyle, resize: 'vertical', fontFamily: '"DM Sans", sans-serif' }} />
+          <input aria-label="Headline (optional)" value={form.headline} onChange={(e) => setForm({ ...form, headline: e.target.value })} placeholder="Headline (optional)" style={fieldStyle} />
+          <textarea aria-label="Plain-language blurb (optional)" value={form.blurb} onChange={(e) => setForm({ ...form, blurb: e.target.value })} rows={2} placeholder="Plain-language blurb (optional)" style={{ ...fieldStyle, resize: 'vertical', fontFamily: '"DM Sans", sans-serif' }} />
           <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
             <label style={{ fontSize: '13px', color: '#a0a8a4', display: 'flex', gap: '8px', alignItems: 'center' }}><input type="checkbox" checked={form.sponsored} onChange={(e) => setForm({ ...form, sponsored: e.target.checked })} /> Paid placement</label>
             <label style={{ fontSize: '13px', color: '#a0a8a4', display: 'flex', gap: '8px', alignItems: 'center' }}>Ends <input type="date" value={form.endsAt} onChange={(e) => setForm({ ...form, endsAt: e.target.value })} style={{ ...fieldStyle, width: 'auto', padding: '8px 10px' }} /></label>

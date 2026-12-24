@@ -24,7 +24,77 @@ const isLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname
 const API_BASE_URL = (apiBaseMeta && apiBaseMeta.content && !isLocalhost)
   ? apiBaseMeta.content.replace(/\/+$/, '') + '/api'
   : window.location.protocol === 'file:' ? 'http://localhost:3001/api' : '/api';
-console.log('Neuly API base:', API_BASE_URL);
+// The live stream goes straight to the API server: a static host's proxy
+// (Netlify) cuts long-lived responses. It is public, so it needs no cookie.
+const liveBaseMeta = document.querySelector('meta[name="neuly-live-base"]');
+const LIVE_BASE_URL = (liveBaseMeta && liveBaseMeta.content && !isLocalhost)
+  ? liveBaseMeta.content.replace(/\/+$/, '') + '/api'
+  : API_BASE_URL;
+
+// ---- Shared interaction helpers ----
+
+// Props for an in-app link: a real href (open in new tab, copy link,
+// crawlable) that switches page without a reload on a plain click.
+const pageLink = (page, setCurrentPage, after) => ({
+  href: PAGE_PATHS[page] || '/',
+  onClick: (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (setCurrentPage) setCurrentPage(page);
+    window.scrollTo(0, 0);
+    if (after) after();
+  }
+});
+
+// Makes a card-like <div> usable from the keyboard. Prefer <a>/<button>;
+// this is for containers that hold their own links or buttons.
+const pressable = (action, role = 'button') => ({
+  role,
+  tabIndex: 0,
+  onClick: action,
+  onKeyDown: (e) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === 'Enter' || (e.key === ' ' && role === 'button')) { e.preventDefault(); action(e); }
+  }
+});
+
+// Dialog behaviour for the panel of a modal: focus moves in and back out,
+// Tab stays inside, Escape closes.
+const useDialog = (onClose, label, open = true) => {
+  const ref = useRef(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (!open) return undefined;
+    const opener = document.activeElement;
+    const start = ref.current;
+    if (start && !start.contains(opener)) (start.querySelector('input, select, textarea') || start).focus({ preventScroll: true });
+    const onKey = (e) => {
+      const panel = ref.current;
+      const dialogs = document.querySelectorAll('[role="dialog"]');
+      if (!panel || dialogs[dialogs.length - 1] !== panel) return; // only the topmost dialog reacts
+      if (e.key === 'Escape') { close.current(); return; }
+      if (e.key !== 'Tab') return;
+      const items = Array.from(panel.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]')).filter(el => el.offsetParent !== null);
+      if (items.length === 0) return;
+      const active = document.activeElement;
+      const inside = panel.contains(active) && active !== panel;
+      if (e.shiftKey ? (!inside || active === items[0]) : (!inside || active === items[items.length - 1])) {
+        e.preventDefault();
+        items[e.shiftKey ? items.length - 1 : 0].focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (opener && opener.isConnected && opener.focus) opener.focus({ preventScroll: true });
+    };
+  }, [open]);
+  return { ref, role: 'dialog', 'aria-modal': true, 'aria-label': label, tabIndex: -1, onClick: (e) => e.stopPropagation() };
+};
+
+// A <button> that looks like inline text
+const textButton = { background: 'none', border: 'none', padding: 0, font: 'inherit', color: '#7dd3c0', cursor: 'pointer', textAlign: 'inherit' };
 
 // API Helper Functions. credentials: 'include' carries the session
 // cookie so accounts work even when the frontend is hosted on a
@@ -162,24 +232,26 @@ const DataProvider = ({ children }) => {
         const dashboard = await api.getDashboard();
         if (!dashboard || !dashboard.counts) throw new Error('API unreachable');
 
+        if (cancelled) return true;
+        // Counts first: the page has numbers to show while the lists load
+        lastFetchedAt.__stats = Date.now();
+        setApiData(prev => ({ ...prev, stats: dashboard }));
+
         const keys = Object.keys(DATASET_LOADERS);
         const results = await Promise.all(keys.map(k => DATASET_LOADERS[k]()));
         if (cancelled) return true;
         const loaded = {};
         keys.forEach((k, i) => { loaded[k] = results[i]?.data || []; lastFetchedAt[k] = Date.now(); });
-        lastFetchedAt.__stats = Date.now();
 
         setApiData(prev => ({
           ...prev,
           ...loaded,
-          stats: dashboard,
           loading: false,
           error: null,
           usingApi: true,
           attempts: 0,
           lastSync: new Date().toISOString()
         }));
-        console.log('✅ Connected to Neuly API - using live data');
         return true;
       } catch (error) {
         if (!cancelled) {
@@ -262,7 +334,7 @@ const DataProvider = ({ children }) => {
     const startStream = () => {
       if (typeof EventSource === 'undefined') { startPolling(); return; }
       let failures = 0;
-      source = new EventSource(`${API_BASE_URL}/live`, { withCredentials: true });
+      source = new EventSource(`${LIVE_BASE_URL}/live`);
       source.addEventListener('hello', (e) => {
         failures = 0;
         let data = null;
@@ -288,7 +360,6 @@ const DataProvider = ({ children }) => {
       if (!ok && !cancelled) {
         attempt += 1;
         const delay = Math.min(15000, 2000 * attempt);
-        console.log(`⏳ API not reachable, retrying in ${delay / 1000}s`);
         setTimeout(run, delay);
       } else if (ok && !cancelled) {
         startStream();
@@ -329,6 +400,7 @@ const AuthModal = ({ mode, setMode, onClose, onAuthed }) => {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const isSignup = mode === 'signup';
+  const dialog = useDialog(onClose, mode === 'forgot' ? 'Reset your password' : isSignup ? 'Create your account' : 'Log in');
   const isForgot = mode === 'forgot';
 
   const submit = async (e) => {
@@ -356,10 +428,10 @@ const AuthModal = ({ mode, setMode, onClose, onAuthed }) => {
   if (isForgot) {
     return (
       <div onClick={onClose} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 300, padding: '24px' }}>
-        <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #1a1f1d 0%, #141918 100%)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '24px', padding: '32px', width: '420px', maxWidth: '100%', animation: 'slideUp 0.25s' }}>
+        <div {...dialog} style={{ background: 'linear-gradient(180deg, #1a1f1d 0%, #141918 100%)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '24px', padding: '32px', width: '420px', maxWidth: '100%', animation: 'slideUp 0.25s' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
             <NeulyLogo height={20} />
-            <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: '#6b7370', fontSize: '24px', cursor: 'pointer', lineHeight: 1 }}>×</button>
+            <button onClick={onClose} aria-label="Close" style={{ background: 'transparent', border: 'none', color: '#6b7370', fontSize: '24px', cursor: 'pointer', lineHeight: 1 }}>×</button>
           </div>
           <h2 style={{ fontFamily: '"Fraunces", serif', fontSize: '26px', fontWeight: 600, color: '#fff', margin: '16px 0 6px' }}>Reset your password</h2>
           {sent ? (
@@ -368,14 +440,14 @@ const AuthModal = ({ mode, setMode, onClose, onAuthed }) => {
             <form onSubmit={submit}>
               <p style={{ fontSize: '14px', color: '#6b7370', marginBottom: '20px' }}>Enter your email and we'll send a one-time reset link.</p>
               <div style={{ marginBottom: '18px' }}>
-                <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" autoComplete="email" style={authInputStyle} />
+                <input aria-label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" autoComplete="email" style={authInputStyle} />
               </div>
-              {error && <div style={{ marginBottom: '18px', padding: '12px 16px', fontSize: '13px', color: '#e57373', background: 'rgba(229,115,115,0.1)', border: '1px solid rgba(229,115,115,0.3)', borderRadius: '10px' }}>{error}</div>}
+              {error && <div role="alert" style={{ marginBottom: '18px', padding: '12px 16px', fontSize: '13px', color: '#e57373', background: 'rgba(229,115,115,0.1)', border: '1px solid rgba(229,115,115,0.3)', borderRadius: '10px' }}>{error}</div>}
               <button type="submit" disabled={busy} style={{ ...sharedStyles.button, width: '100%', padding: '15px', opacity: busy ? 0.6 : 1 }}>{busy ? 'Sending…' : 'Send reset link'}</button>
             </form>
           )}
           <p style={{ fontSize: '13px', color: '#6b7370', textAlign: 'center', marginTop: '20px' }}>
-            <span onClick={() => { setError(null); setMode('login'); }} style={{ color: '#7dd3c0', cursor: 'pointer', fontWeight: 500 }}>Back to log in</span>
+            <button type="button" onClick={() => { setError(null); setMode('login'); }} style={{ ...textButton, fontWeight: 500 }}>Back to log in</button>
           </p>
         </div>
       </div>
@@ -384,40 +456,41 @@ const AuthModal = ({ mode, setMode, onClose, onAuthed }) => {
 
   return (
     <div onClick={onClose} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 300, padding: '24px' }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(180deg, #1a1f1d 0%, #141918 100%)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '24px', padding: '32px', width: '420px', maxWidth: '100%', animation: 'slideUp 0.25s' }}>
+      <div {...dialog} style={{ background: 'linear-gradient(180deg, #1a1f1d 0%, #141918 100%)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '24px', padding: '32px', width: '420px', maxWidth: '100%', animation: 'slideUp 0.25s' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
           <NeulyLogo height={20} />
-          <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: '#6b7370', fontSize: '24px', cursor: 'pointer', lineHeight: 1 }}>×</button>
+          <button onClick={onClose} aria-label="Close" style={{ background: 'transparent', border: 'none', color: '#6b7370', fontSize: '24px', cursor: 'pointer', lineHeight: 1 }}>×</button>
         </div>
         <h2 style={{ fontFamily: '"Fraunces", serif', fontSize: '26px', fontWeight: 600, color: '#fff', margin: '16px 0 6px' }}>{isSignup ? 'Create your free account' : 'Welcome back'}</h2>
         <p style={{ fontSize: '14px', color: '#6b7370', marginBottom: '24px' }}>{isSignup ? 'Track studies, save companies, and get research alerts.' : 'Log in to your Neuly account.'}</p>
         <form onSubmit={submit}>
           {isSignup && (
             <div style={{ marginBottom: '14px' }}>
-              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" autoComplete="name" style={authInputStyle} />
+              <input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" autoComplete="name" style={authInputStyle} />
             </div>
           )}
           <div style={{ marginBottom: '14px' }}>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" autoComplete="email" style={authInputStyle} />
+            <input aria-label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" autoComplete="email" style={authInputStyle} />
           </div>
           <div style={{ marginBottom: isSignup ? '18px' : '8px' }}>
-            <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={isSignup ? 'Password (8+ characters)' : 'Password'} autoComplete={isSignup ? 'new-password' : 'current-password'} style={authInputStyle} />
+            <input aria-label={isSignup ? 'Password (8+ characters)' : 'Password'} type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={isSignup ? 'Password (8+ characters)' : 'Password'} autoComplete={isSignup ? 'new-password' : 'current-password'} style={authInputStyle} />
           </div>
           {!isSignup && (
             <div style={{ textAlign: 'right', marginBottom: '18px' }}>
-              <span onClick={() => { setError(null); setMode('forgot'); }} style={{ fontSize: '13px', color: '#6b7370', cursor: 'pointer' }}>Forgot password?</span>
+              <button type="button" onClick={() => { setError(null); setMode('forgot'); }} style={{ ...textButton, fontSize: '13px', color: '#a0a8a4' }}>Forgot password?</button>
             </div>
           )}
           {error && (
-            <div style={{ marginBottom: '18px', padding: '12px 16px', fontSize: '13px', color: '#e57373', background: 'rgba(229,115,115,0.1)', border: '1px solid rgba(229,115,115,0.3)', borderRadius: '10px' }}>{error}</div>
+            <div role="alert" style={{ marginBottom: '18px', padding: '12px 16px', fontSize: '13px', color: '#e57373', background: 'rgba(229,115,115,0.1)', border: '1px solid rgba(229,115,115,0.3)', borderRadius: '10px' }}>{error}</div>
           )}
           <button type="submit" disabled={busy} style={{ ...sharedStyles.button, width: '100%', padding: '15px', opacity: busy ? 0.6 : 1 }}>
             {busy ? 'One moment…' : isSignup ? 'Create Free Account' : 'Log In'}
           </button>
         </form>
+        {isSignup && <p style={{ fontSize: '12px', color: '#8a938f', textAlign: 'center', marginTop: '14px', lineHeight: 1.5 }}>By creating an account you agree to the <a href="/terms" target="_blank" style={{ color: '#7dd3c0' }}>Terms</a> and <a href="/privacy" target="_blank" style={{ color: '#7dd3c0' }}>Privacy Policy</a>.</p>}
         <p style={{ fontSize: '13px', color: '#6b7370', textAlign: 'center', marginTop: '20px' }}>
           {isSignup ? 'Already have an account? ' : "Don't have an account? "}
-          <span onClick={() => { setError(null); setMode(isSignup ? 'login' : 'signup'); }} style={{ color: '#7dd3c0', cursor: 'pointer', fontWeight: 500 }}>{isSignup ? 'Log in' : 'Sign up free'}</span>
+          <button type="button" onClick={() => { setError(null); setMode(isSignup ? 'login' : 'signup'); }} style={{ ...textButton, fontWeight: 500 }}>{isSignup ? 'Log in' : 'Sign up free'}</button>
         </p>
       </div>
     </div>

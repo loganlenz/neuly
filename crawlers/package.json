@@ -73,5 +73,9 @@
     "@types/pg": "^8.20.0",
     "typescript": "^5.3.3",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "parse5": "^8.1.1",
+    "parse5-htmlparser2-tree-adapter": "^8.0.2"
   }
 }

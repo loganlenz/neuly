@@ -229,7 +229,7 @@ export class CompanyCrawler extends BaseCrawler<Company> {
       headers: {
         'Accept': 'application/json',
         // SEC requires a User-Agent with contact info
-        'User-Agent': 'Neuly Research Platform (research@neuly.io)'
+        'User-Agent': 'Neuly Research Platform (hello@neuly.com)'
       }
     });
     this.options = options;

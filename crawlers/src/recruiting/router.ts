@@ -63,6 +63,11 @@ export class RecruitingData {
     if (!this.pending) {
       this.pending = this.build().then(s => { this.snapshot = s; return s; }).finally(() => { this.pending = null; });
     }
+    // An expired snapshot is still good enough while the next one is built
+    if (this.snapshot && Date.now() - this.snapshot.at < 10 * 60_000) {
+      this.pending.catch(error => logger.warn(`[recruiting] rebuild failed: ${error instanceof Error ? error.message : error}`));
+      return this.snapshot;
+    }
     return this.pending;
   }
 

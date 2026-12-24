@@ -29,7 +29,7 @@ export class OpenAlexEnricher {
       timeout: 60000,
       params: email ? { mailto: email } : {},
       headers: {
-        'User-Agent': 'Neuly Research Crawler/1.0 (https://neuly.io; research@neuly.io)'
+        'User-Agent': 'Neuly Research Crawler/1.0 (https://neuly.com; hello@neuly.com)'
       }
     });
   }

@@ -1,3 +1,4 @@
+import { siteUrl } from '../utils/siteUrl.js';
 import { randomUUID } from 'crypto';
 import { pickSpotlights, Spotlight } from '../recruiting/spotlights.js';
 import { featuredSpotlights } from '../recruiting/router.js';
@@ -74,7 +75,7 @@ export function buildDigest(
   }
 
   if (recruiting.length > 0) {
-    const base = (process.env.SITE_URL || process.env.PUBLIC_URL || 'https://neuly-web.onrender.com').replace(/\/$/, '');
+    const base = siteUrl();
     md.push('## Now Recruiting', '');
     for (const t of recruiting.slice(0, 6)) {
       const where = t.places.length ? t.places.slice(0, 2).join(' / ') : t.countries.slice(0, 2).join(', ');

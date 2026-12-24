@@ -4,7 +4,8 @@ import { promisify } from 'util';
 import { getAppDb, appDbAvailable } from '../db/appDb.js';
 import { signSession, verifySession } from './tokens.js';
 import { Mailer } from '../notify/mailer.js';
-import { rateLimit, clientIp } from '../web/rateLimit.js';
+import { rateLimit, clientIp, peerIp, PEER_CEILING_FACTOR } from '../web/rateLimit.js';
+import { siteUrl } from '../utils/siteUrl.js';
 import { planFor } from '../web/plans.js';
 import { logger } from '../utils/logger.js';
 
@@ -201,11 +202,12 @@ export function toAuthedUser(row: UserRow): AuthedUser {
   };
 }
 
-// In production the cookie is SameSite=None so a statically hosted frontend
-// on another origin (e.g. neuly.com -> neuly-web.onrender.com) can hold a
-// session; None requires Secure, which requires HTTPS — fine on Render.
+// The browser only ever talks to the API on the site's own origin (Netlify
+// proxies /api for neuly.com), so the session is a first-party cookie. Lax
+// keeps other sites from sending it, and it works in browsers that block
+// third-party cookies.
 function cookieAttributes(): string {
-  return process.env.NODE_ENV === 'production' ? 'SameSite=None; Secure' : 'SameSite=Lax';
+  return process.env.NODE_ENV === 'production' ? 'SameSite=Lax; Secure' : 'SameSite=Lax';
 }
 
 function setSessionCookie(res: Response, user: AuthedUser): void {
@@ -234,10 +236,6 @@ export async function audit(actorId: string | null, action: string, target?: str
   ).catch(error => logger.warn(`[audit] write failed: ${error instanceof Error ? error.message : error}`));
 }
 
-function siteUrl(): string {
-  return (process.env.SITE_URL ?? 'http://localhost:3001').replace(/\/$/, '');
-}
-
 const requireDb = (_req: Request, res: Response, next: NextFunction) => {
   if (!appDbAvailable()) {
     res.status(503).json({ error: 'Account features require the Postgres backend (set DATABASE_URL)' });
@@ -252,13 +250,19 @@ export function authRouter(mailer = new Mailer()): Router {
   const router = Router();
   router.use(requireDb);
 
-  // Credential endpoints are brute-force targets: 20 attempts / 15 min per IP
-  const credentialLimit = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 20,
-    keyFor: req => `auth:${clientIp(req)}`,
-    message: 'Too many attempts — try again in a few minutes'
-  });
+  // Credential endpoints are brute-force targets: 20 attempts / 15 min per
+  // visitor, a ceiling per connecting address, and a limit per target account
+  // so rotating addresses does not buy unlimited guesses at one password.
+  const attempts = { windowMs: 15 * 60 * 1000, message: 'Too many attempts — try again in a few minutes' };
+  const credentialLimit = [
+    rateLimit({ ...attempts, limit: 20 * PEER_CEILING_FACTOR, keyFor: req => `auth-peer:${peerIp(req)}` }),
+    rateLimit({
+      ...attempts,
+      limit: 30,
+      keyFor: req => typeof req.body?.email === 'string' ? `auth-email:${req.body.email.trim().toLowerCase().slice(0, 254)}` : null
+    }),
+    rateLimit({ ...attempts, limit: 20, keyFor: req => `auth:${clientIp(req)}` })
+  ];
 
   router.post('/signup', credentialLimit, async (req: Request, res: Response) => {
     const { email, password, name, organization } = req.body ?? {};

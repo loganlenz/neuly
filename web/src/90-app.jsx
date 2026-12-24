@@ -39,6 +39,15 @@ const App = () => {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  // Same titles the server puts in the HTML for a direct visit
+  useEffect(() => {
+    const page = APP_PAGES[PAGE_PATHS[currentPage]];
+    if (page) document.title = page.title;
+    else if (currentPage === 'company-profile' && selectedCompany) document.title = `${selectedCompany.name} — Neuly`;
+    else if (currentPage === 'person-profile' && selectedPerson) document.title = `${selectedPerson.name} — Neuly`;
+    else if (currentPage === 'shared-dataset') document.title = 'Shared Dataset — Neuly';
+  }, [currentPage, selectedCompany, selectedPerson]);
+
   // Restore an existing session cookie on load. Raw fetch: a 401 here
   // just means "not signed in", which isn't an error worth logging.
   useEffect(() => {
@@ -97,7 +106,7 @@ const App = () => {
     return (
       <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '120px 20px' }}>
         <div style={{ textAlign: 'center' }}>
-          <h2 style={{ fontFamily: '"Fraunces", serif', fontSize: '30px', color: '#fff', marginBottom: '12px' }}>Create a free account to continue</h2>
+          <h1 style={{ fontFamily: '"Fraunces", serif', fontSize: '30px', color: '#fff', marginBottom: '12px' }}>Create a free account to continue</h1>
           <p style={{ color: '#a0a8a4', marginBottom: '24px', maxWidth: '460px' }}>Everything beyond the front page — the live feed, every trial, company, person, study and provider — is for Neuly members. It takes ten seconds.</p>
           <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
             <button onClick={() => openAuth('login')} style={sharedStyles.button}>Log in</button>
@@ -169,9 +178,10 @@ const App = () => {
     <SavesProvider user={user} requireAuth={openAuth}>
     <DatasetsProvider user={user}>
       <div style={{ ...sharedStyles.container, ...(appMode ? { paddingBottom: 'calc(84px + env(safe-area-inset-bottom))' } : {}) }}>
+        <a href="#main" className="skip-link">Skip to content</a>
         <AmbientBackground />
         <Navigation user={user} openAuth={openAuth} signOut={signOut} currentPage={currentPage} setCurrentPage={setCurrentPage} />
-        {pageContent}
+        <main id="main" tabIndex={-1} style={{ outline: 'none' }}>{pageContent}</main>
         {!appMode && <Footer setCurrentPage={setCurrentPage} />}
         {authModal && <AuthModal mode={authModal} setMode={setAuthModal} onClose={() => { setAuthModal(null); if (!user && !PUBLIC_PAGES.has(currentPage)) setCurrentPage('home'); }} onAuthed={onAuthed} />}
         <ExternalLinkModal />
@@ -187,10 +197,10 @@ const App = () => {
 const ApiStatusIndicator = () => {
   const apiData = useApiData();
   const isMobile = useIsMobile();
+  useMinuteTick();
   if (!apiData) return null;
 
-  const { usingApi, loading, attempts, lastSync, liveStatus } = apiData;
-  useMinuteTick();
+  const { usingApi, attempts, lastSync, liveStatus } = apiData;
 
   // On mobile/tablet the pill would collide with the bottom tab bar
   if (isMobile) return null;

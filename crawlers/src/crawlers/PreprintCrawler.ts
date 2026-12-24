@@ -1,6 +1,7 @@
 import { BaseCrawler, CrawlResult, cleanText } from '../core/BaseCrawler.js';
 import { ResearchPaper, ResearchPaperSchema } from '../models/types.js';
 import { detectSubstances, SUBSTANCE_QUERY_TERMS } from '../utils/substances.js';
+import { stripMarkup } from '../utils/text.js';
 import { logger } from '../utils/logger.js';
 
 /** Europe PMC REST search result (resultType=core) */
@@ -134,12 +135,12 @@ export class PreprintCrawler extends BaseCrawler<ResearchPaper> {
     return {
       id: this.generateId('pp', idBase),
       doi,
-      title: cleanText(record.title) || record.title || 'Untitled preprint',
+      title: stripMarkup(record.title ?? '') || 'Untitled preprint',
       authors: authors.length > 0 ? authors : fallbackAuthors,
       journal: server,
       publicationDate: record.firstPublicationDate,
       year: year !== undefined && !Number.isNaN(year) ? year : undefined,
-      abstract: cleanText(record.abstractText)?.slice(0, 5000),
+      abstract: record.abstractText ? stripMarkup(record.abstractText).slice(0, 5000) : undefined,
       keywords: record.keywordList?.keyword?.slice(0, 20),
       substances,
       citationCount: typeof record.citedByCount === 'number' ? record.citedByCount : undefined,
